@@ -9,9 +9,11 @@ title: Documentation
 
 [Français](#français)
 
+[Avancement des transcripts français](#transcripts-français)
+
 [English](#english)
 
-[Avancement des transcripts](#avancement-des-transcripts)
+[State of English transcriptions](#english-transcripts)
 
 ## Français
 
@@ -89,10 +91,6 @@ Il est possible de changer de difficulté, ce qui revient à modifier les aides 
 ### Résumé
 
 À la fin de la partie, un résumé s'affiche vous permettant de reprendre vos erreurs, de les comprendre, et de ré-évaluer votre partie. Ce résumé comprend vos entrées ainsi que les entrées attendues. Si c'est votre première partie, le score que vous avez obtenu sera enregistré comme votre record dans ce mode. 
-
-## Avancement des transcripts
-
-Certaines transcriptions proviennent de retranscriptions manuelles des vidéos, et sont donc de très bonne qualité, tandis que d'autres viennent du système de transcription automatique de YouTube, et ne sont pas complètement adaptées au site, car elles incluent de nombreuses fautes. Je ne toucherai pas aux transcriptions en anglais, par respect pour TheGreatReview, qui a exprimé vouloir des gens parlant l'anglais nativement pour traduire ses textes, pour qu'iels soient capables de reproduire fidèlement le ton qu'il emploie, ce qui est un critère auquel je ne réponds pas. Je travaille cependant sur des sous-titres en français, afin d'offrir une expérience de jeu de meilleure qualité tout en garantissant une grande précision, puisqu'il ne s'agit pas ici de traduire quoi que ce soit. Voici l'[état actuel](#transcripts-français) des sous-titres (rédigés manuellement et automatiquement).
 
 ### Avancé
 
@@ -177,23 +175,23 @@ You can change the difficulty level, which essentially changes the available too
 
 At the end of the game, a summary is displayed, allowing you to review your mistakes, understand them, and evaluate your performance. This summary includes both your inputs and the expected inputs. If this is your first game, or if you've scored higher than ever in these settings, the score you achieved will be saved as your record for this mode.
 
-### State of transcriptions
-
-Some transcriptions come from manual transcripts from the video, which are great and of good quality, while some others come from the automatic YouTube transcription, and are not adaptated to the website. I will leave the English transcripts untouched, out of respect towards TheGreatReview who wanted translators who speak English natively, so that they could replicate his tone in an accurate way, which I am not capable of doing. However, I am working on writing French subtitles, to provide a gameplay of better quality, while still being accurate, as I don't have to translate anything. Here's the [current state](#english-transcripts) of the manual/automatic subtitles.
-
 ### Advanced
 
 If you have ideas for improvement or notice any unexpected behavior on the site, please contact me on [Discord](https://discord.com/users/545300661302984714) or open an [issue](https://github.com/HRLupa/TheGreatGuess/issues) to let me know so I can make updates.
 
-### Transcripts français
+## Transcripts français
 
-#### Manuels
+### Avancement des transcripts
+
+Certaines transcriptions proviennent de retranscriptions manuelles des vidéos, et sont donc de très bonne qualité, tandis que d'autres viennent du système de transcription automatique de YouTube, et ne sont pas complètement adaptées au site, car elles incluent de nombreuses fautes. Je ne toucherai pas aux transcriptions en anglais, par respect pour TheGreatReview, qui a exprimé vouloir des gens parlant l'anglais nativement pour traduire ses textes, pour qu'iels soient capables de reproduire fidèlement le ton qu'il emploie, ce qui est un critère auquel je ne réponds pas. Je travaille cependant sur des sous-titres en français, afin d'offrir une expérience de jeu de meilleure qualité tout en garantissant une grande précision, puisqu'il ne s'agit pas ici de traduire quoi que ce soit. Voici l'[état actuel](#transcripts-français) des sous-titres (rédigés manuellement et automatiquement).
+
+### Manuels
 
 - La géopolitique expliquée avec des pixels
 - Tunic : Le jeu qui en cachait un autre
 - 22 minutes pour sauver l'univers (ok un peu plus)
 
-#### Automatiques
+### Automatiques
 
 - Un noob sur csgo
 - Dark souls : comment utiliser la verticalité pour construire une carte
@@ -226,9 +224,13 @@ If you have ideas for improvement or notice any unexpected behavior on the site,
 - \"Ce n'est pas de l'esport, c'est la FGC\"
 - Bloqués 5 heures sur Age of Empires
 
-### English transcripts
+## English transcripts
 
-#### Manual
+### State of transcriptions
+
+Some transcriptions come from manual transcripts from the video, which are great and of good quality, while some others come from the automatic YouTube transcription, and are not adaptated to the website. I will leave the English transcripts untouched, out of respect towards TheGreatReview who wanted translators who speak English natively, so that they could replicate his tone in an accurate way, which I am not capable of doing. However, I am working on writing French subtitles, to provide a gameplay of better quality, while still being accurate, as I don't have to translate anything. Here's the [current state](#english-transcripts) of the manual/automatic subtitles.
+
+### Manual
 
 - The incredible story of Otzdarva and the hardest Dark Souls run
 - The last big Secret
@@ -248,7 +250,7 @@ If you have ideas for improvement or notice any unexpected behavior on the site,
 - Le jeu où on plante des sapins
 - Quand 500 jeunes ont tenu une montagne contre les nazis
 
-#### Automatic
+### Automatic
 
 - Bloqués 5 heures sur Age of Empires
 - It's not esports, it's the FGC
