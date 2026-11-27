@@ -24,7 +24,7 @@ let is_game_over = false
 let is_game_started = false
 let disabledVideos = new Set()
 let manualVideos={} // language:set
-let durations, francais_anglais, anglais_francais, manual_aliases, title_map, phrases, current_question, ids, current_lang, ytPlayer, start_segment, availableVideos
+let durations, francais_anglais, anglais_francais, manual_aliases, title_map, phrases, current_question, ids, current_lang, ytPlayer, start_segment, availableVideos    
 let searchCandidates = []
 let activeSuggestionIndex = -1
 let totalpoints = 0
@@ -32,6 +32,11 @@ let validated = false
 let authorize_blank = (localStorage.getItem("great_guess_blank") || "true") !== "false"
 let play_with_automatic = (localStorage.getItem("great_guess_automatic") || "true") !== "false"
 let show_time_preview = (localStorage.getItem("great_guess_time_preview") || "true") !== "false"
+let send_stats = (localStorage.getItem("great_guess_send_stats") || "true") !== "false"
+const THUMBNAILS_NEED_YOUTUBE_CLICK = false // true : miniatures masquées tant que YouTube n'a pas été chargé
+const BLANK_PIXEL = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+let youtube_requested = false
+let youtube_pending = null
 let totalquestions = []
 let summary_detailed = false
 const difficulties = {
@@ -981,7 +986,7 @@ function render_video_sidebar() {
                 ? "bg-base-200/40 opacity-50 grayscale hover:opacity-80"
                 : "hover:bg-base-200"
             }">
-                <img src="https://img.youtube.com/vi/${v.id}/default.jpg" 
+                <img src="./images/thumbs/${v.id}/default.jpg" 
                     loading="lazy" decoding="async" width="64" height="44"
                     class="w-16 h-11 object-cover rounded-md shadow shrink-0 cursor-pointer" 
                     alt="${safeTitleFR}"
@@ -1153,12 +1158,12 @@ function confirm_language_change(newLang) {
 
 function init_theme() {
     const savedTheme = localStorage.getItem("great_guess_theme") || "dark"
-    apply_theme(savedTheme)
+    apply_theme(savedTheme||"dark",false)   
 }
 
-function apply_theme(theme) {
+function apply_theme(theme,persist=true) {
     document.documentElement.setAttribute("data-theme", theme)
-    localStorage.setItem("great_guess_theme", theme)
+    if (theme) localStorage.setItem("great_guess_theme", theme)
 
     const sunIcon = document.getElementById("theme_icon_sun")
     const moonIcon = document.getElementById("theme_icon_moon")
@@ -1314,6 +1319,10 @@ function getId() {
 }
 
 async function sendResults() {
+    if (!send_stats) return
+    totalquestions.forEach(question=>{
+        delete question.raw_guessed_video;
+    })
     const payload = {
         score: totalpoints,
         removed: Array.from(disabledVideos),
@@ -1342,7 +1351,43 @@ async function sendResults() {
 
 function onYouTubeIframeAPIReady() {
     if (window.YT && window.YT.Player) {
-        ytPlayer = new YT.Player('ytPlayer');
+        ytPlayer = new YT.Player('ytPlayer', { events: { onReady: play_pending_video } });
+    }
+}
+
+function load_youtube_player() {
+    if (youtube_requested) return
+    youtube_requested = true
+    if (youtube_pending) youtube_pending.autoplay = true // le clic sur « Lire » lance la lecture
+
+    const frame = document.getElementById("ytPlayer")
+    frame.src = "https://www.youtube.com/embed/?enablejsapi=1"
+    show_youtube_gate(false)
+    refresh_thumbnails()
+
+    const script = document.createElement("script")
+    script.src = "https://www.youtube.com/iframe_api"
+    script.async = true
+    script.onerror = () => { // YouTube injoignable (bloqueur, réseau) : on revient au bouton
+        youtube_requested = false
+        frame.removeAttribute("src")
+        show_youtube_gate(true)
+    }
+    document.head.appendChild(script)
+}
+
+function play_pending_video() {
+    if (!youtube_pending || !ytPlayer || typeof ytPlayer.cueVideoById !== "function") return
+    const { videoId, startSeconds, autoplay } = youtube_pending
+    youtube_pending = null
+    try {
+        if (autoplay && typeof ytPlayer.loadVideoById === "function") {
+            ytPlayer.loadVideoById({ videoId: videoId, startSeconds: startSeconds })
+        } else {
+            ytPlayer.cueVideoById({ videoId: videoId, startSeconds: startSeconds })
+        }
+    } catch (err) {
+        console.error("Error loading YouTube video:", err)
     }
 }
 
@@ -1359,18 +1404,33 @@ function play_video(expected_title, startTime) {
         playerDiv.classList.remove("hidden");
         playerDiv.className = "flex justify-center w-full relative opacity-100 pointer-events-auto";
     }
-    setTimeout(() => {
-        if (ytPlayer && typeof ytPlayer.cueVideoById === "function") {
-            try {
-                ytPlayer.cueVideoById({
-                    videoId: videoId,
-                    startSeconds: validStartTime
-                });
-            } catch (err) {
-                console.error("Error cueing YouTube video:", err);
-            }
-        }
-    }, 50);
+
+    youtube_pending = { videoId: videoId, startSeconds: validStartTime, autoplay: false }
+    if (!youtube_requested) {
+        show_youtube_gate(true) // en attente du clic du joueur
+        return
+    }
+    setTimeout(play_pending_video, 50)
+}
+
+function toggle_send_stats() {
+    send_stats = document.getElementById("send_stats_toggle").checked
+    localStorage.setItem("great_guess_send_stats", send_stats)
+}
+
+function clear_local_data() {
+    document.getElementById("clear_data_modal").showModal() // demande confirmation avant d'effacer
+}
+
+function confirm_clear_local_data() {
+    const keepStatsRefusal = localStorage.getItem("great_guess_send_stats") === "false"
+    const keys = []
+    for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i))
+    keys.forEach(key => {
+        if (key.startsWith("great_guess_") || key === "time_helped_v2") localStorage.removeItem(key)
+    })
+    if (keepStatsRefusal) localStorage.setItem("great_guess_send_stats", "false")
+    location.reload()
 }
 
 /* --- CHARGEMENT RAPIDE & LAZY LOADING --- */
@@ -1537,11 +1597,11 @@ function open_summary_modal() {
             const guessedVideoId = q.guessed_video ? ids[q.guessed_video] : null
 
             const realThumbHtml = realVideoId
-                ? `<img src="https://img.youtube.com/vi/${realVideoId}/default.jpg" loading="lazy" decoding="async" width="64" height="44" class="w-16 h-11 object-cover rounded-md shadow shrink-0" alt="${q.real_video}" />`
+                ? `<img src="./images/thumbs/${realVideoId}.jpg" loading="lazy" decoding="async" width="64" height="44" class="w-16 h-11 object-cover rounded-md shadow shrink-0" alt="${q.real_video}" />`
                 : `<div class="w-16 h-11 rounded-md bg-base-300/50 flex items-center justify-center shrink-0 text-xs text-base-content/40">N/A</div>`
 
             const guessedThumbHtml = guessedVideoId
-                ? `<img src="https://img.youtube.com/vi/${guessedVideoId}/default.jpg" loading="lazy" decoding="async" width="64" height="44" class="w-16 h-11 object-cover rounded-md shadow shrink-0" alt="${q.guessed_video}" />`
+                ? `<img src="./images/thumbs/${guessedVideoId}.jpg" loading="lazy" decoding="async" width="64" height="44" class="w-16 h-11 object-cover rounded-md shadow shrink-0" alt="${q.guessed_video}" />`
                 : `<div class="w-16 h-11 rounded-md bg-base-300/50 flex items-center justify-center shrink-0 text-xs text-base-content/40">N/A</div>`
 
             summaryHtml += `
@@ -1747,6 +1807,8 @@ function init_website() {
     if (playAutomaticToggle) playAutomaticToggle.checked = play_with_automatic
     const timePreviewToggle = document.getElementById("time_preview_toggle")
     if (timePreviewToggle) timePreviewToggle.checked = show_time_preview
+    const sendStatsToggle = document.getElementById("send_stats_toggle")
+    if (sendStatsToggle) sendStatsToggle.checked = send_stats
 
     init_theme()
     update_highscore_display()
