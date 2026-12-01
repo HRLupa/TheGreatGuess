@@ -1000,7 +1000,7 @@ function render_video_sidebar() {
                 ? "bg-base-200/40 opacity-50 grayscale hover:opacity-80"
                 : "hover:bg-base-200"
             }">
-                <img src="./images/thumbs/${v.id}/default.jpg" 
+                <img src="./images/thumbs/${v.id}.jpg" 
                     loading="lazy" decoding="async" width="64" height="44"
                     class="w-16 h-11 object-cover rounded-md shadow shrink-0 cursor-pointer" 
                     alt="${safeTitleFR}"
@@ -1325,8 +1325,8 @@ function update_difficulty_badges(difficulty = current_difficulty) {
 
 function getId() {
     let id = localStorage.getItem("game_session_id");
-    if (!id) {
-        id = crypto.randomUUID();
+    if (!id || id.length!==16) {
+        id = crypto.randomUUID().replaceAll("-","").substring(0,16);
         localStorage.setItem("game_session_id", id);
     }
     return id;
@@ -1388,6 +1388,12 @@ function load_youtube_player() {
         show_youtube_gate(true)
     }
     document.head.appendChild(script)
+}
+function show_youtube_gate(visible) {
+    const gate = document.getElementById("youtube_gate")
+    const frame = document.getElementById("ytPlayer")
+    if (gate) gate.classList.toggle("hidden", !visible)
+    if (frame) frame.classList.toggle("hidden", visible)
 }
 
 function play_pending_video() {

@@ -17,21 +17,18 @@
 
         <link rel="preconnect" href="https://cdn.tailwindcss.com">
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-        <link rel="preconnect" href="https://www.youtube.com">
-        <link rel="preconnect" href="https://img.youtube.com" crossorigin>
 
         <script src="https://cdn.tailwindcss.com"></script> <!-- Can't be deferred due to website deformation on loading-->
-        <script src="https://www.youtube.com/iframe_api" async></script>
 
         <link href="https://cdn.jsdelivr.net/npm/daisyui@4.7.2/dist/full.min.css" rel="stylesheet" type="text/css" />
-        <link rel="stylesheet" href="/TheGreatGuess/src/style.css"/>
+        <link rel="stylesheet" href="./src/style.css"/>
         <link rel="icon" type="image/x-icon" href="/TheGreatGuess/images/favicon.ico">
-        <link rel="manifest" href="/TheGreatGuess/manifest.json">
+        <link rel="manifest" href="./manifest.json">
 
         <style>
             @font-face {
                 font-family: "Pandoru";
-                src: url("/TheGreatGuess/src/Pandoru.ttf") format("truetype");
+                src: url("./src/Pandoru.ttf") format("truetype");
                 font-weight: 100;
                 font-style: normal;
                 font-display: swap;
@@ -174,6 +171,12 @@
                             <label class="font-medium text-sm">Aperçu du temps saisi</label>
                             <input type="checkbox" id="time_preview_toggle" checked onchange="toggle_time_preview()" class="toggle toggle-primary toggle-sm" />
                         </div>
+                        <!-- Envoi des statistiques de jeu
+                        <div class="flex items-center justify-between">
+                            <label class="font-medium text-sm">Envoyer des statistiques anonymes</label>
+                            <input type="checkbox" id="send_stats_toggle" checked onchange="toggle_send_stats()" class="toggle toggle-primary toggle-sm" />
+                        </div>
+                        <p class="text-xs text-base-content/60 -mt-2">Score, difficulté, nombre de manches et langue, envoyés à la fin d'une partie.</p>-->
                         <!-- Difficulté -->
                         <div class="flex items-center justify-between">
                             <label class="font-medium text-sm">Difficulté</label>
@@ -184,10 +187,33 @@
                             </select>
                         </div>
                         <p id="difficulty_description" class="text-xs text-base-content/70 mt-2 min-h-[2.5rem]"></p>
+                        <!-- Données locales
+                        <div class="pt-3 border-t border-base-200 space-y-2">
+                            <button type="button" onclick="clear_local_data()" class="btn btn-outline btn-error btn-sm w-full">Effacer mes données locales</button>
+                            <p class="text-xs text-base-content/60">Réglages, records et progression enregistrés sur cet appareil. <a href="./confidentialite.html" target="_blank" rel="noopener noreferrer" class="link">Confidentialité</a></p>
+                        </div> -->
                     </div>
                 </div>
                 <form method="dialog" class="modal-backdrop">
                     <button class="cursor-default outline-none">Fermer</button>
+                </form>
+            </dialog>
+
+            <!-- Confirmation avant d'effacer les données locales -->
+            <dialog id="clear_data_modal" class="modal">
+                <div class="modal-box max-w-sm space-y-3">
+                    <h3 class="font-bold text-lg">Effacer les données locales ?</h3>
+                    <p class="text-sm text-base-content/80">Cela supprime de cet appareil vos réglages, vos records et votre progression (y compris une difficulté débloquée). Cette action est irréversible.</p>
+                    <p class="text-xs text-base-content/60">Votre choix concernant l'envoi de statistiques sera conservé.</p>
+                    <div class="modal-action">
+                        <form method="dialog" class="flex gap-2">
+                            <button class="btn btn-ghost">Annuler</button>
+                            <button type="button" onclick="confirm_clear_local_data()" class="btn btn-error">Effacer</button>
+                        </form>
+                    </div>
+                </div>
+                <form method="dialog" class="modal-backdrop">
+                    <button>Fermer</button>
                 </form>
             </dialog>
 
@@ -334,7 +360,25 @@
 
                     <!-- Lecteur vidéo YouTube -->
                     <div id="video_player" class="flex justify-center hidden w-full">
-                        <iframe id="ytPlayer" class="w-full aspect-video rounded-xl shadow-lg" src="https://www.youtube.com/embed/?enablejsapi=1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        <button id="youtube_gate" type="button" onclick="load_youtube_player()" class="group w-full aspect-video rounded-xl border border-base-300 bg-base-200/70 hover:bg-base-200 hover:border-primary/40 transition-all duration-200 flex flex-col items-center justify-center gap-4 p-6 sm:p-10 text-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <svg class="w-11 h-11 sm:w-12 sm:h-12 text-primary transition-transform duration-200 group-hover:scale-110" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                        <circle cx="24" cy="24" r="21" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2" stroke-opacity="0.35" />
+                        <polygon points="20,15 34,24 20,33" fill="currentColor" />
+                    </svg>
+
+                    <div class="space-y-1.5 max-w-md">
+                        <p class="text-base sm:text-lg font-bold text-base-content">
+                            Lire l'extrait sur YouTube
+                        </p>
+                        <p class="text-xs sm:text-sm text-base-content/60 leading-relaxed">
+                            Charger le lecteur transmet votre adresse IP à YouTube et autorise YouTube à déposer des cookies.
+                            <!--<a href="./confidentialite.html" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="underline underline-offset-2 hover:text-base-content transition-colors">
+                                Confidentialité
+                            </a>-->
+                        </p>
+                    </div>
+                </button>
+                        <iframe id="ytPlayer" class="hidden w-full aspect-video rounded-xl shadow-lg" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
                     </div>
 
                     <button id="suivant" onclick="next_round()" class="btn btn-accent btn-lg w-full text-lg font-bold shadow-md hidden">Question suivante</button>
@@ -392,13 +436,14 @@
             </div>
             <footer class="mt-auto pt-4 pb-2 w-full max-w-3xl grid grid-cols-3 items-center font-pandoru text-s text-base-content/60 border-t border-base-300/40">
                 <!-- À propos -->
-                <div class="flex justify-start text-[13px]">
+                <div class="flex justify-start items-center gap-3 text-[13px]">
                     <a target="_blank" rel="noopener noreferrer" href="./README" class="group inline-flex items-center gap-1 hover:text-primary transition-colors font-medium">
                         <svg class="w-3.5 h-3.5 opacity-80 transition-transform duration-200 group-hover:scale-[1.15] origin-right" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                         <span>À propos</span>
                     </a>
+                    <!--<a target="_blank" rel="noopener noreferrer" href="./confidentialite.html" class="hover:text-primary transition-colors font-medium">Confidentialité</a>-->
                 </div>
 
                 <!-- Discord -->
