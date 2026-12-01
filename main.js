@@ -34,6 +34,20 @@ let play_with_automatic = (localStorage.getItem("great_guess_automatic") || "tru
 let show_time_preview = (localStorage.getItem("great_guess_time_preview") || "true") !== "false"
 let totalquestions = []
 let summary_detailed = false
+const score_by_lengths={
+    5:{
+        "valid":200,
+        "perfect":1600
+    },
+    15:{
+        "valid":500,
+        "perfect":4000
+    },
+    30:{
+        "valid":900,
+        "perfect":7500
+    }
+}
 const difficulties = {
     normal: {
         fonction: normal_difficulty,
@@ -734,7 +748,7 @@ function show_game_over() {
 
     update_highscore_display()
     gameOverScreen.classList.remove("hidden")
-    if (totalpoints > 500) sendResults()
+    if (totalpoints > score_by_lengths[max_rounds]["valid"]) sendResults()
 }
 
 /* --- GESTION DES HIGH SCORES (LOCAL STORAGE) --- */
@@ -1233,7 +1247,7 @@ function update_difficulty_options() {
 }
 
 function unlock_pro_function() {
-    if (max_rounds === 15 && totalpoints >= 4000) {
+    if (totalpoints >= score_by_lengths[max_rounds]["perfect"]) {
         const wasUnlocked = is_extra_difficulty_unlocked()
         localStorage.setItem("great_guess_unlocked", "true")
         return !wasUnlocked
