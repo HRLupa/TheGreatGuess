@@ -40,6 +40,13 @@
                 font-style: normal;
                 font-display: swap;
             }
+            @font-face {
+                font-family: "Literata";
+                src: url("./src/Literata.ttf") format("truetype");
+                font-weight: 100 900;
+                font-style: normal;
+                font-display: swap;
+            }
             #sidebar {
                 transition: height 0.3s ease, width 0.3s ease, padding 0.3s ease;
             }
@@ -306,10 +313,9 @@
                 <div id="quiz_content" class="card w-full bg-base-100 shadow-2xl p-6 md:p-10 space-y-6 border border-base-300/50">
                     <div id="difficulty_badge_quiz" class="flex justify-center hidden mb-2"></div>
                     <!-- Phrase d'affichage -->
-                    <div class="text-xl lg:text-2xl xl:text-3xl font-semibold text-center italic text-primary min-h-[4rem] flex items-center justify-center leading-relaxed" id="phrase">
+                    <div class="text-xl lg:text-2xl xl:text-3xl font-semibold text-center italic text-primary min-h-[4rem] flex items-center justify-center leading-relaxed font-literata" id="phrase">
                         Leave a Great Review
                     </div>
-
                     <!-- Badge durée totale -->
                     <div id="video_info_hint" class="flex justify-center hidden"></div>
 

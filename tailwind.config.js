@@ -5,7 +5,8 @@ export default {
     extend: {
       fontFamily: {
         pandoru: ["Pandoru", "sans-serif"],
-        wonderland: ["Wonderland", "sans-serif"]
+        wonderland: ["Wonderland", "sans-serif"],
+        literata: ["Literata", "sans-serif"]
       },
     },
   },
