@@ -1641,7 +1641,7 @@ function open_summary_modal() {
                             <div class="min-w-0 flex-1">
                                 <p class="text-[10px] text-base-content/60 uppercase font-semibold">Titre deviné</p>
                                 <p class="text-xs font-bold leading-snug break-words ${titleSuccess ? 'text-success' : (q.guessed_video ? 'text-error' : 'text-base-content/40')}">
-                                    ${q.raw_guessed_video ? q.raw_guessed_video : 'Aucune réponse'}
+                                    ${q.guessed_video ? q.guessed_video : 'Aucune réponse'}
                                 </p>
                                 ${q.guessed_time !== null ? `
                                     <p class="text-[11px] font-mono text-base-content/60 mt-1">Estimé : ${seconds_to_hms(q.guessed_time)}</p>
