@@ -33,6 +33,13 @@
                 font-style: normal;
                 font-display: swap;
             }
+            @font-face {
+                font-family: "Wonderland";
+                src: url("./src/Wonderland.ttf") format("truetype");
+                font-weight: 100;
+                font-style: normal;
+                font-display: swap;
+            }
             #sidebar {
                 transition: height 0.3s ease, width 0.3s ease, padding 0.3s ease;
             }
@@ -79,7 +86,7 @@
             }
         </style>
     </head>
-    <body class="h-full flex flex-col md:flex-row overflow-hidden bg-base-200 text-base-content">
+    <body class="h-full flex flex-col md:flex-row overflow-hidden bg-base-200 text-base-content font-wonderland">
 
         <!-- Barre latérale repliable -->
         <aside id="sidebar" class="w-full md:w-96 bg-base-100 border-r border-base-300 flex flex-col h-56 md:h-full p-5 shadow-md relative shrink-0">

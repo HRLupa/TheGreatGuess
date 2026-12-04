@@ -10,12 +10,25 @@
   },
   "devDependencies": {
     "autoprefixer": "^10.4.21",
-    "daisyui": "^5.0.43",
+    "daisyui": "^5.7.50",
     "postcss": "^8.5.6",
-    "tailwindcss": "^3.4.1",
+    "tailwindcss": "^3.4.19",
     "vite": "^7.0.0"
   },
   "dependencies": {
     "youtubei.js": "^18.0.0"
-  }
+  },
+  "description": "---\r layout: default\r title: Documentation\r ---",
+  "main": "main.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HRLupa/TheGreatGuess.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/HRLupa/TheGreatGuess/issues"
+  },
+  "homepage": "https://github.com/HRLupa/TheGreatGuess#readme"
 }
