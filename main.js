@@ -163,6 +163,13 @@ function new_question(focusInput = true) {
         transcripts = transcriptsByLang[current_lang]
         phrases = get_phrases(transcripts)
     }
+    const video_title_input=document.getElementById("video_title")
+    if (difficulties[current_difficulty].fonction===normal_difficulty){
+        video_title_input.placeholder="Titre ou thème de la vidéo..."
+    }
+    else {
+        video_title_input.placeholder="Titre de la vidéo..."
+    }
     if (!phrases || phrases.length === 0) return
     const indices = get_question()
     current_question = indices
