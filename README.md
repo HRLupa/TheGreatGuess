@@ -96,6 +96,10 @@ Il est possible de changer de difficulté, ce qui revient à modifier les aides 
 
 Si vous avez des idées d'amélioration ou si vous constatez des comportements sur le site qui vous semblent indésirés, je vous invite à me contacter sur [Discord](https://discord.com/users/545300661302984714) ou à ouvrir une [issue](https://github.com/HRLupa/TheGreatGuess/issues) pour m'en informer, afin que je puisse faire la mise à jour.
 
+### Utilisation de l'intelligence artificielle dans le développement
+
+L'utilisation de l'intelligence artificielle pour le développement de ce projet s'est limitée à de l'aide sur des points précis par manque de connaissance sur des sujets avec lesquels je n'étais pas familier, agissant comme un remplacement de documentation ou superviseur qui indique la méthode à suivre pour les sujets que je ne connaissais pas qui étaient les plus techniques. Cependant, **toute ligne de code arrivée dans fichiers principaux de ce projet a été étudiée, dans le but de garder la maîtrise du projet dans son entièreté**. Sont ici considérés les fichiers principaux les fichiers modifiant l'architecture et la logique du projet (fichiers html et javascript).
+
 ## English
 
 ### Presentation
@@ -183,7 +187,7 @@ If you have ideas for improvement or notice any unexpected behavior on the site,
 
 ### Avancement des transcripts
 
-Certaines transcriptions proviennent de retranscriptions manuelles des vidéos, et sont donc de très bonne qualité, tandis que d'autres viennent du système de transcription automatique de YouTube, et ne sont pas complètement adaptées au site, car elles incluent de nombreuses fautes. Je ne toucherai pas aux transcriptions en anglais, par respect pour TheGreatReview, qui a exprimé vouloir des gens parlant l'anglais nativement pour traduire ses textes, pour qu'iels soient capables de reproduire fidèlement le ton qu'il emploie, ce qui est un critère auquel je ne réponds pas. Je travaille cependant sur des sous-titres en français, afin d'offrir une expérience de jeu de meilleure qualité tout en garantissant une grande précision, puisqu'il ne s'agit pas ici de traduire quoi que ce soit. Voici l'[état actuel](#transcripts-français) des sous-titres (rédigés manuellement et automatiquement).
+Certaines transcriptions proviennent de retranscriptions manuelles des vidéos, et sont donc de très bonne qualité, tandis que d'autres viennent du système de transcription automatique de YouTube, et ne sont pas complètement adaptées au site, car elles incluent de nombreuses fautes. Je ne toucherai pas aux transcriptions en anglais, par respect pour TheGreatReview, qui a exprimé vouloir des gens parlant l'anglais nativement pour traduire ses textes, pour qu'iels soient capables de reproduire fidèlement le ton qu'il emploie, ce qui est un critère auquel je ne réponds pas. Je travaille cependant sur des sous-titres en français, afin d'offrir une expérience de jeu de meilleure qualité tout en garantissant une grande précision, puisqu'il ne s'agit pas ici de traduire quoi que ce soit. Voici l'état actuel des sous-titres (rédigés manuellement et automatiquement) :
 
 ### Manuels
 
