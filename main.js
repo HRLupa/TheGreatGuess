@@ -1559,6 +1559,7 @@ async function delete_account(){
         body: JSON.stringify({"secret_id":getId()})
     });
     document.getElementById("delete_account_modal").close()
+    document.getElementById("settings_modal").close()
     sync_account_ui()
 }
 
@@ -1599,7 +1600,7 @@ async function handle_create_account_from_prompt() {
         setError("Le pseudo doit contenir entre 2 et 32 caractères.");
         return;
     }
-
+    pseudo=pseudoattempt
     if (btn) btn.disabled = true;
     try {
         const res = await fetch("https://thegreatguess.hrlupa0.workers.dev/create/account", {
@@ -1623,7 +1624,6 @@ async function handle_create_account_from_prompt() {
             return;
         }
 
-        pseudo=pseudoattempt
         localStorage.setItem("great_guess_logged","true")
         sync_account_ui()
         document.getElementById("account_prompt_modal")?.close();
