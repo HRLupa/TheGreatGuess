@@ -1558,6 +1558,8 @@ async function delete_account(){
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({"secret_id":getId()})
     });
+    document.getElementById("delete_account_modal").close()
+    sync_account_ui()
 }
 
 function maybe_open_account_prompt_on_game_over() {
