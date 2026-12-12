@@ -12,6 +12,7 @@ const LANG_CONFIG = {
 
 const disabledByDefault=["Tous les boss de Dark Souls 3 d'affilée sans mourir"]
 
+let changed_settings={}
 
 let games_amount=0
 let transcriptsByLang = {}
@@ -24,7 +25,7 @@ let is_game_over = false
 let is_game_started = false
 let disabledVideos = new Set()
 let manualVideos={} // language:set
-let durations, francais_anglais, anglais_francais, manual_aliases, title_map, phrases, current_question, ids, current_lang, ytPlayer, start_segment, availableVideos    
+let durations, francais_anglais, anglais_francais, manual_aliases, title_map, phrases, current_question, ids, current_lang, ytPlayer, start_segment, availableVideos, pseudo
 let searchCandidates = []
 let activeSuggestionIndex = -1
 let totalpoints = 0
@@ -33,12 +34,14 @@ let authorize_blank = (localStorage.getItem("great_guess_blank") || "true") !== 
 let play_with_automatic = (localStorage.getItem("great_guess_automatic") || "true") !== "false"
 let show_time_preview = (localStorage.getItem("great_guess_time_preview") || "true") !== "false"
 let send_stats = (localStorage.getItem("great_guess_send_stats") || "true") !== "false"
-const THUMBNAILS_NEED_YOUTUBE_CLICK = false // true : miniatures masquées tant que YouTube n'a pas été chargé
+let current_difficulty = localStorage.getItem("great_guess_difficulty") || "normal"
 const BLANK_PIXEL = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
 let youtube_requested = false
 let youtube_pending = null
 let totalquestions = []
 let summary_detailed = false
+let leaderboard_entries = []
+let leaderboard_request_id = 0
 const score_by_lengths={
     5:{
         "valid":200,
@@ -83,7 +86,6 @@ const difficulties = {
         description: "C'est le moment d'être parfaits : aucune aide, et le titre doit être correct au caractère près"
     }
 }
-let current_difficulty = localStorage.getItem("great_guess_difficulty") || "normal"
 
 /* --- LOGIQUE DU GAMEPLAY --- */
 
@@ -642,6 +644,7 @@ function update_round_display() {
 function change_max_rounds(val) {
     max_rounds = parseInt(val, 10)
     localStorage.setItem("great_guess_max_rounds", max_rounds)
+    changed_settings["rounds_amount"]=max_rounds
     reset_game()
 }
 
@@ -713,9 +716,12 @@ function show_game_over() {
     const isNewRecord = save_highscore(max_rounds, totalpoints)
 
     const justUnlocked = unlock_pro_function()
+    show_unlock_difficulty()
     if (justUnlocked) {
         show_unlock_difficulty()
     }
+
+    maybe_open_account_prompt_on_game_over()
 
     const gameOverScreen = document.getElementById("game_over_screen")
     const finalScoreEl = document.getElementById("final_score")
@@ -754,6 +760,7 @@ function show_game_over() {
     update_highscore_display()
     gameOverScreen.classList.remove("hidden")
     if (totalpoints > score_by_lengths[max_rounds]["valid"]) sendResults()
+    if (pseudo) send_settings()
 }
 
 /* --- GESTION DES HIGH SCORES (LOCAL STORAGE) --- */
@@ -1001,8 +1008,8 @@ function render_video_sidebar() {
                 : "hover:bg-base-200"
             }">
                 <img src="./images/thumbs/${v.id}.jpg" 
-                    loading="lazy" decoding="async" width="64" height="44"
-                    class="w-16 h-11 object-cover rounded-md shadow shrink-0 cursor-pointer" 
+                    loading="lazy" decoding="async" width="64" height="36"
+                    class="w-20 aspect-video object-cover rounded-md shadow shrink-0 cursor-pointer"
                     alt="${safeTitleFR}"
                     onclick="${isDisabled ? '' : `select_suggestion('${safeTitleFR}')`}" />
                 
@@ -1104,6 +1111,7 @@ function update_time_preview() {
 function toggle_time_preview() {
     show_time_preview = !show_time_preview
     localStorage.setItem("great_guess_time_preview", show_time_preview)
+    changed_settings["time_preview"]=show_time_preview
     const toggle = document.getElementById("time_preview_toggle")
     if (toggle) toggle.checked = show_time_preview
     update_time_preview()
@@ -1126,6 +1134,7 @@ function change_language(newLang) {
     disabledVideos.clear()
     current_lang = newLang
     localStorage.setItem("great_guess_language", newLang)
+    changed_settings["language"]=newLang
 
     transcripts = transcriptsByLang[current_lang] || {}
 
@@ -1196,6 +1205,7 @@ function apply_theme(theme,persist=true) {
 function toggle_theme() {
     const currentTheme = document.documentElement.getAttribute("data-theme") || "dark"
     const newTheme = currentTheme === "dark" ? "light" : "dark"
+    changed_settings["theme"]=newTheme
     apply_theme(newTheme)
 }
 
@@ -1212,6 +1222,7 @@ function change_difficulty(new_difficulty) {
     if (difficulties[new_difficulty]) {
         current_difficulty = new_difficulty
         localStorage.setItem("great_guess_difficulty", current_difficulty)
+        changed_settings["difficulty"]=current_difficulty
         update_difficulty_description()
         update_highscore_display()
         const currentSet = manualVideos[current_lang] || new Set()
@@ -1267,13 +1278,76 @@ function is_extra_difficulty_unlocked() {
 function toggle_blank() {
     authorize_blank = !authorize_blank
     localStorage.setItem("great_guess_blank", authorize_blank)
+    changed_settings["allow_blank"]=authorize_blank
     refresh_active_pool()
 }
 
 function toggle_automatic() {
     play_with_automatic = !play_with_automatic
     localStorage.setItem("great_guess_automatic", play_with_automatic)
+    changed_settings["allow_automatic"]=play_with_automatic
     refresh_active_pool()
+}
+
+async function handle_change_pseudo() {
+    const input = document.getElementById("change_pseudo_input");
+    const feedback = document.getElementById("change_pseudo_feedback");
+    const btn = document.getElementById("btn_save_pseudo");
+    const nextPseudo = input?.value.trim() ?? "";
+
+    const setFeedback = (msg, isError = true) => {
+        if (!feedback) return;
+        feedback.textContent = msg;
+        feedback.classList.toggle("text-error", isError);
+        feedback.classList.toggle("text-success", !isError);
+        feedback.classList.remove("hidden");
+    };
+
+    if (nextPseudo.length < 2 || nextPseudo.length > 32) {
+        setFeedback("Le pseudo doit contenir entre 2 et 32 caractères.", true);
+        return;
+    }
+
+    if (nextPseudo === pseudo) {
+        setFeedback("C'est déjà votre pseudo actuel.", false);
+        return;
+    }
+
+    if (btn) btn.disabled = true;
+    try {
+        const res = await fetch("https://thegreatguess.hrlupa0.workers.dev/change/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                secret_id: getId(),
+                pseudo: nextPseudo,
+            }),
+        });
+        if (!res.ok) {
+            if (res.status===409){
+                const errText = await res.text().catch(() => "Pseudo déjà utilisé.");
+                setFeedback(errText, true);
+                return;
+            }
+            else if (res.status===400){
+                const errText = await res.text().catch(() => "Restrictions sur le pseudo invalides");
+                setFeedback(errText, true);
+                return;
+            }
+            else{
+                setFeedback("Erreur inattendue",true)
+                return
+            }
+        }
+        pseudo = nextPseudo;
+        setFeedback("Pseudo mis à jour.", false);
+        sync_account_ui();
+    } catch (err) {
+        console.error("Error changing pseudo:", err);
+        setFeedback("Impossible de contacter le serveur.", true);
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 function update_difficulty_badges(difficulty = current_difficulty) {
@@ -1362,6 +1436,19 @@ async function sendResults() {
         console.error("Error with result storage", err);
     }
 }
+async function send_settings(){
+    changed_settings["secret_id"]=getId()
+    const res=await fetch("https://thegreatguess.hrlupa0.workers.dev/change/settings",{
+        method:"POST",
+        headers:{"Content-Type": "application/json"},
+        body: JSON.stringify(changed_settings)
+    })
+    if (!res.ok){
+        console.log(res.statusText)
+    }
+}
+
+/* YouTube handling */
 
 function onYouTubeIframeAPIReady() {
     if (window.YT && window.YT.Player) {
@@ -1433,16 +1520,19 @@ function play_video(expected_title, startTime) {
     setTimeout(play_pending_video, 50)
 }
 
+/* Server interaction */
+
 function toggle_send_stats() {
     send_stats = document.getElementById("send_stats_toggle").checked
     localStorage.setItem("great_guess_send_stats", send_stats)
-}
-
-function clear_local_data() {
-    document.getElementById("clear_data_modal").showModal() // demande confirmation avant d'effacer
+    changed_settings["send_stats"]=send_stats
 }
 
 function confirm_clear_local_data() {
+    document.getElementById("clear_data_modal").showModal() // demande confirmation avant d'effacer
+}
+
+function clear_local_data() {
     const keepStatsRefusal = localStorage.getItem("great_guess_send_stats") === "false"
     const keys = []
     for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i))
@@ -1452,6 +1542,169 @@ function confirm_clear_local_data() {
     if (keepStatsRefusal) localStorage.setItem("great_guess_send_stats", "false")
     location.reload()
 }
+function confirm_delete_account(){
+    document.getElementById("delete_account_modal").showModal()
+}
+async function delete_account(){
+    await fetch("https://thegreatguess.hrlupa0.workers.dev/delete/account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({"secret_id":getId()})
+    });
+}
+
+function maybe_open_account_prompt_on_game_over() {
+    // À appeler tout au début de l'affichage de #game_over_screen
+    const isLoggedIn = Boolean(typeof pseudo === "string" && pseudo.trim().length > 0);
+    if (isLoggedIn) return;
+
+    const feedback = document.getElementById("prompt_account_feedback");
+    const input = document.getElementById("prompt_pseudo_input");
+    if (feedback) {
+        feedback.textContent = "";
+        feedback.classList.add("hidden");
+    }
+    if (input) {
+        input.value = "";
+    }
+
+    const modal = document.getElementById("account_prompt_modal");
+    if (modal && typeof modal.showModal === "function") {
+        modal.showModal();
+    }
+}
+
+async function handle_create_account_from_prompt() {
+    const input = document.getElementById("prompt_pseudo_input");
+    const feedback = document.getElementById("prompt_account_feedback");
+    const btn = document.getElementById("btn_create_account_prompt");
+    const pseudoattempt = input?.value.trim() ?? "";
+
+    const setError = (msg) => {
+        if (!feedback) return;
+        feedback.textContent = msg;
+        feedback.classList.remove("hidden");
+    };
+
+    if (pseudoattempt.length < 2 || pseudoattempt.length > 32) {
+        setError("Le pseudo doit contenir entre 2 et 32 caractères.");
+        return;
+    }
+
+    if (btn) btn.disabled = true;
+    try {
+        const res = await fetch("https://thegreatguess.hrlupa0.workers.dev/create/account", {
+            method: "POST",
+            headers: { "Content-Type": "application/json"},
+            body: JSON.stringify({
+                secret_id: getId(),
+                pseudo,
+                removed: Array.from(disabledVideos ?? []),
+                allow_stats: Boolean(document.getElementById("send_stats_toggle")?.checked ?? true),
+                allow_automatic: Boolean(document.getElementById("play_automatic")?.checked ?? true),
+                language: current_lang ?? "fr",
+                allow_blank: Boolean(document.getElementById("allow_blank")?.checked ?? false),
+                difficulty: current_difficulty ?? "normal",
+            }),
+        });
+
+        if (!res.ok) {
+            const errText = await res.text().catch(() => "Erreur lors de la création du compte.");
+            setError(errText || "Erreur lors de la création du compte.");
+            return;
+        }
+
+        pseudo=pseudoattempt
+        localStorage.setItem("great_guess_logged","true")
+        sync_account_ui()
+        document.getElementById("account_prompt_modal")?.close();
+    } catch (err){
+        console.log(err)
+        setError("Impossible de contacter le serveur.");
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+function handle_discord_login() {
+    return connectDiscord()
+}
+
+function buildDiscordAuthorizeUrl(state) {
+    const url = new URL("https://discord.com/oauth2/authorize");
+    url.searchParams.set("client_id", "1387378296701845534");
+    url.searchParams.set("response_type", "code");
+    url.searchParams.set("redirect_uri", "https://thegreatguess.hrlupa0.workers.dev/discord/callback");
+    url.searchParams.set("scope", "identify");
+    url.searchParams.set("state", state);
+    return url.toString();
+}
+
+
+async function connectDiscord() {
+    try {
+        const secretId = getId();
+        if (!secretId) throw new Error("Missing secret_id");
+        const res = await fetch(`https://thegreatguess.hrlupa0.workers.dev/discord/state?${new URLSearchParams({ secret_id: secretId })}`);
+        if (!res.ok) throw new Error(`Failed to create Discord state (${res.status})`);
+        const { state } = await res.json();
+        if (!state) throw new Error("Missing state in response");
+        sessionStorage.setItem("discord_oauth_state", state);
+        location.href = buildDiscordAuthorizeUrl(state);
+    } catch (err) {
+        onError?.(err);
+    }
+}
+function handle_discord_redirect() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    if (p.get("discord") !== "success") return;
+    history.replaceState(null, "", location.pathname + location.search);
+
+    const expected = sessionStorage.getItem("discord_oauth_state");
+    sessionStorage.removeItem("discord_oauth_state");
+    if (!expected || p.get("state") !== expected) {
+        console.error("Discord OAuth state mismatch");
+        return;
+    }
+    localStorage.setItem("great_guess_logged", "true");
+    if (p.get("pseudo")) pseudo = p.get("pseudo");
+}
+
+async function import_settings(){
+    let isLoggedIn=localStorage.getItem("great_guess_logged")==="true"
+    if (isLoggedIn){
+        const res=await fetch(`https://thegreatguess.hrlupa0.workers.dev/settings?secret_id=${getId()}`)
+        console.log("got here")
+        if (!res.ok) return ;
+        const settings=await res.json()
+        console.log(settings)
+        pseudo=settings.pseudo
+        disabledVideos=new Set(settings.removed)
+        send_stats=settings.allow_stats
+        play_with_automatic=settings.allow_automatic
+        current_lang=settings.language
+        authorize_blank=settings.allow_blank
+        current_difficulty=settings.difficulty
+    }
+}
+
+const discordConnector = createDiscordConnector(
+    async (data) => {
+        if (data.ignored) return;
+        if (data.secret_id) {
+            localStorage.setItem("game_session_id", data.secret_id);
+        }
+        localStorage.setItem("great_guess_logged","true")
+        if (data.pseudo) {
+            pseudo = data.pseudo;
+        }
+        await import_settings();
+        sync_account_ui();
+    },
+    (err) => {
+        console.error("Discord login failed:", err);
+    },
+);
 
 /* --- CHARGEMENT RAPIDE & LAZY LOADING --- */
 
@@ -1633,7 +1886,7 @@ function open_summary_modal() {
                         </span>
                     </div>
 
-                    <p class="text-xs sm:text-sm italic text-base-content/80">« ${q.phrase} »</p>
+                    <p class="text-xs sm:text-sm italic text-base-content/80 font-literata">« ${q.phrase} »</p>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                         <div class="flex items-start gap-2.5 p-2 rounded-lg bg-base-100/50 border border-base-300/40">
@@ -1704,6 +1957,172 @@ function toggle_summary_detailed() {
             list.scrollTop += card.getBoundingClientRect().top - list.getBoundingClientRect().top - offset
         }
     }
+}
+
+function show_home() {
+    const home_screen=document.getElementById("home_screen")
+    const game_screen=document.getElementById("game_screen")
+    const sidebar=document.getElementById("sidebar")
+    if (home_screen){
+        home_screen.classList.remove("hidden")
+    }
+    if (game_screen){
+        game_screen.classList.add("hidden")
+    }
+    if (sidebar){
+        sidebar.classList.add("hidden")
+    }
+    load_leaderboard()
+}
+function start_game(){
+    const home_screen=document.getElementById("home_screen")
+    const game_screen=document.getElementById("game_screen")
+    const sidebar=document.getElementById("sidebar")
+    const video_title=document.getElementById("video_title")
+    if (home_screen){
+        home_screen.classList.add("hidden")
+    }
+    if (game_screen){
+        game_screen.classList.remove("hidden")
+    }
+    if (sidebar){
+        sidebar.classList.remove("hidden")
+    }
+    if (video_title){
+        video_title.focus()
+    }
+}
+function confirm_go_home(){
+    if (is_game_started && !is_game_over){
+        document.getElementById("go_home_warning_modal")?.showModal()
+    }
+    else {
+        go_home()
+    }
+}
+function go_home(){
+    document.getElementById("go_home_warning_modal")?.close()
+    reset_game()
+    show_home()
+}
+
+async function load_leaderboard(){
+    const lb_amount_rounds=document.getElementById("lb_round_select").value
+    const lb_difficulty=document.getElementById("lb_difficulty_select").value
+    const leaderboard_body=document.getElementById("leaderboard_body")
+    const my_request=++leaderboard_request_id
+    document.getElementById("leaderboard_body").innerHTML=""
+    const leaderboard_status=document.getElementById("leaderboard_status")
+    leaderboard_status.classList.remove("hidden")
+    leaderboard_status.innerText="Chargement..."
+    try{
+        const leaderboard_response=await fetch(`https://thegreatguess.hrlupa0.workers.dev/leaderboard?difficulty=${lb_difficulty}&round_amount=${lb_amount_rounds}`)
+        if (!leaderboard_response.ok){
+            leaderboard_status.innerText="Impossible de charger le classement."
+        }
+        const data=await leaderboard_response.json()
+        leaderboard_entries=data.leaderboard
+        if (leaderboard_entries){
+            leaderboard_status.classList.add("hidden")
+            leaderboard_body.innerHTML = render_leaderboard_rows(leaderboard_entries, pseudo)
+        }   
+        else{
+            leaderboard_status.innerText="Aucun score pour l'instant."
+        }
+        if (my_request !== leaderboard_request_id) return
+    }
+    catch (err){
+        leaderboard_status.innerText="Impossible de charger le classement."
+    }
+}
+function show_removed_videos(index){
+    const entry=leaderboard_entries[index]
+    const removed_videos_title=document.getElementById("removed_videos_title")
+    removed_videos_title.textContent=`Vidéos retirées par ${entry.pseudo}`
+    const removed_videos_list=document.getElementById("removed_videos_list")
+    removed_videos_list.innerHTML=render_removed_videos_list(entry.removed)
+    const removed_videos_modal=document.getElementById("removed_videos_modal")
+    removed_videos_modal.showModal()
+}
+function open_account(){
+    if (pseudo){
+        open_settings_modal()
+    }
+    else{
+        document.getElementById("account_prompt_modal").showModal()
+    }
+}
+function sync_account_ui(){
+    const logged=Boolean(pseudo)
+    const account_btn_label=document.getElementById("account_btn_label")
+    const account_settings_section=document.getElementById("account_settings_section")
+    const account_delete_block=document.getElementById("account_delete_block")
+    const disconnect_block=document.getElementById("disconnect_block")
+    const anonymous_stats_block=document.getElementById("anonymous_stats_block")
+    const local_data_block=document.getElementById("local_data_block")
+    const change_pseudo_input=document.getElementById("change_pseudo_input")
+    if (logged){
+        account_btn_label.textContent=pseudo
+        account_settings_section.classList.remove("hidden")
+        account_delete_block.classList.remove("hidden")
+        disconnect_block.classList.remove("hidden")
+        anonymous_stats_block.classList.add("hidden")
+        local_data_block.classList.add("hidden")
+        change_pseudo_input.placeholder=pseudo
+    }
+    else{
+        account_btn_label.textContent="Se connecter"
+        account_settings_section.classList.add("hidden")
+        account_delete_block.classList.add("hidden")
+        disconnect_block.classList.add("hidden")
+        anonymous_stats_block.classList.remove("hidden")
+        local_data_block.classList.remove("hidden")
+    }
+    
+}
+
+function escape_html(str) {
+    return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;")
+}
+
+// entries : [{pseudo, score, removed: [titres]}], my_pseudo : pseudo du joueur connecté (ou undefined)
+function render_leaderboard_rows(entries, my_pseudo) {
+    return entries.map((entry, i) => {
+        const is_me = Boolean(my_pseudo) && entry.pseudo === my_pseudo
+        const has_removed = Array.isArray(entry.removed) && entry.removed.length > 0
+        const rank = ["🥇", "🥈", "🥉"][i] ?? i + 1
+        const asterisk = has_removed ? `
+            <button type="button" onclick="show_removed_videos(${i})"
+                    class="text-warning font-black px-1 hover:scale-125 transition-transform"
+                    title="Voir les vidéos retirées"
+                    aria-label="Voir les vidéos retirées par ${escape_html(entry.pseudo)}">*</button>` : ""
+        return `
+            <tr class="${is_me ? "bg-primary/10 font-bold" : ""}">
+                <td>${rank}</td>
+                <td><span>${escape_html(entry.pseudo)}</span>${asterisk}</td>
+                <td class="text-right font-mono">${Number(entry.score)}</td>
+            </tr>`
+    }).join("")
+}
+
+function render_removed_videos_list(removed) {
+    return removed.map(title => `<li>${escape_html(title)}</li>`).join("")
+}
+
+async function disconnect_account(){
+    localStorage.setItem("great_guess_logged","false")
+    await fetch("https://thegreatguess.hrlupa0.workers.dev/disconnect/account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({"secret_id":getId()})
+    });
+    sync_account_ui()
+    pseudo=undefined
 }
 
 // Imported function
@@ -1814,10 +2233,17 @@ function build_score_chart(q) {
     `
 }
 
-function init_website() {
+async function init_website() {
     current_lang = localStorage.getItem("great_guess_language") || document.getElementById("lang_select").value
     document.getElementById("lang_select").value = current_lang
     getId()
+    handle_discord_redirect()
+    import_settings().finally(()=>{
+        document.getElementById("lb_round_select").value=max_rounds || 15
+        document.getElementById("lb_difficulty_select").value=current_difficulty
+        sync_account_ui()
+        show_home()
+    })
 
     transition_high_scores()
     update_difficulty_options()
@@ -1836,6 +2262,8 @@ function init_website() {
     update_difficulty_badges()
     const titleInput = document.getElementById("video_title")
     const timeInput = document.getElementById("time_input")
+    const pseudoInput=document.getElementById("prompt_pseudo_input")
+    const change_pseudo_input=document.getElementById("change_pseudo_input")
 
     if (titleInput) {
         titleInput.addEventListener("input", (e) => update_suggestions(e.target.value))
@@ -1852,6 +2280,23 @@ function init_website() {
         })
         timeInput.addEventListener("keydown", (e) => {
             if (e.key === "Enter") submit_time()
+        })
+    }
+
+    if (pseudoInput){
+        pseudoInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.isComposing) {
+            e.preventDefault();
+            handle_create_account_from_prompt();
+        }
+    })}
+
+    if (change_pseudo_input){
+        change_pseudo_input.addEventListener("keydown", (e)=>{
+            if (e.key==="Enter" && !e.isComposing) {
+                e.preventDefault();
+                handle_change_pseudo()
+            }
         })
     }
 
