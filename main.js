@@ -1659,7 +1659,7 @@ async function connectDiscord() {
         sessionStorage.setItem("discord_oauth_state", state);
         location.href = buildDiscordAuthorizeUrl(state);
     } catch (err) {
-        onError?.(err);
+        console.error(err);
     }
 }
 function handle_discord_redirect() {
@@ -1694,24 +1694,6 @@ async function import_settings(){
         current_difficulty=settings.difficulty
     }
 }
-
-const discordConnector = createDiscordConnector(
-    async (data) => {
-        if (data.ignored) return;
-        if (data.secret_id) {
-            localStorage.setItem("game_session_id", data.secret_id);
-        }
-        localStorage.setItem("great_guess_logged","true")
-        if (data.pseudo) {
-            pseudo = data.pseudo;
-        }
-        await import_settings();
-        sync_account_ui();
-    },
-    (err) => {
-        console.error("Discord login failed:", err);
-    },
-);
 
 /* --- CHARGEMENT RAPIDE & LAZY LOADING --- */
 
