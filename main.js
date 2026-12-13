@@ -681,6 +681,7 @@ function reset_game() {
     update_highscore_display()
     update_difficulty_badges()
     totalquestions = []
+    changed_settings={}
 
     document.getElementById("quiz_content").classList.remove("hidden")
     document.getElementById("game_over_screen").classList.add("hidden")
@@ -2011,12 +2012,11 @@ async function load_leaderboard(){
         if (!leaderboard_response.ok){
             leaderboard_status.innerText="Impossible de charger le classement."
         }
-        const data=await leaderboard_response.json()
-        leaderboard_entries=data.leaderboard
+        leaderboard_entries=await leaderboard_response.json()
         if (leaderboard_entries){
             leaderboard_status.classList.add("hidden")
             leaderboard_body.innerHTML = render_leaderboard_rows(leaderboard_entries, pseudo)
-        }   
+        }
         else{
             leaderboard_status.innerText="Aucun score pour l'instant."
         }
@@ -2025,15 +2025,6 @@ async function load_leaderboard(){
     catch (err){
         leaderboard_status.innerText="Impossible de charger le classement."
     }
-}
-function show_removed_videos(index){
-    const entry=leaderboard_entries[index]
-    const removed_videos_title=document.getElementById("removed_videos_title")
-    removed_videos_title.textContent=`Vidéos retirées par ${entry.pseudo}`
-    const removed_videos_list=document.getElementById("removed_videos_list")
-    removed_videos_list.innerHTML=render_removed_videos_list(entry.removed)
-    const removed_videos_modal=document.getElementById("removed_videos_modal")
-    removed_videos_modal.showModal()
 }
 function open_account(){
     if (pseudo){
@@ -2081,28 +2072,83 @@ function escape_html(str) {
         .replaceAll("'", "&#39;")
 }
 
-// entries : [{pseudo, score, removed: [titres]}], my_pseudo : pseudo du joueur connecté (ou undefined)
 function render_leaderboard_rows(entries, my_pseudo) {
     return entries.map((entry, i) => {
-        const is_me = Boolean(my_pseudo) && entry.pseudo === my_pseudo
-        const has_removed = Array.isArray(entry.removed) && entry.removed.length > 0
-        const rank = ["🥇", "🥈", "🥉"][i] ?? i + 1
-        const asterisk = has_removed ? `
-            <button type="button" onclick="show_removed_videos(${i})"
-                    class="text-warning font-black px-1 hover:scale-125 transition-transform"
-                    title="Voir les vidéos retirées"
-                    aria-label="Voir les vidéos retirées par ${escape_html(entry.pseudo)}">*</button>` : ""
+        const is_me = Boolean(my_pseudo) && entry.pseudo === my_pseudo;
+        const has_removed = Array.isArray(entry.removed) && entry.removed.length > 0;
+        const safePseudo = escape_html(entry.pseudo);
+        const safeScore = Number(entry.score);
+
+        const removedHelpBtn = has_removed
+            ? `<button type="button"
+                    onclick="show_removed_videos(${i})"
+                    class="inline-flex items-center justify-center w-5 h-5 rounded-full border border-base-content/30 bg-base-200/60 text-base-content/70 opacity-55 hover:opacity-100 hover:bg-base-300/80 transition-all text-[11px] font-bold shrink-0 cursor-pointer p-0"
+                    title="Voir les vidéos retirées (${entry.removed.length})"
+                    aria-label="Voir les vidéos retirées par ${safePseudo}">
+                <span class="flex items-center justify-center w-full h-full leading-none translate-y-[0.5px]">?</span>
+            </button>`
+            : "";
+
         return `
             <tr class="${is_me ? "bg-primary/10 font-bold" : ""}">
-                <td>${rank}</td>
-                <td><span>${escape_html(entry.pseudo)}</span>${asterisk}</td>
-                <td class="text-right font-mono">${Number(entry.score)}</td>
-            </tr>`
-    }).join("")
+                <td>${i + 1}</td>
+                <td><span>${safePseudo}</span></td>
+                <td class="text-right font-mono">
+                    <div class="inline-flex items-center justify-end gap-2">
+                        ${removedHelpBtn}
+                        <span>${safeScore}</span>
+                    </div>
+                </td>
+            </tr>`;
+    }).join("");
 }
 
+function show_removed_videos(index) {
+    console.log(leaderboard_entries)
+    const entry = leaderboard_entries[index];
+    if (!entry) return;
+    console.log("entry : ",entry)
+    const removed_videos_title = document.getElementById("removed_videos_title");
+    if (removed_videos_title) {
+        removed_videos_title.textContent = `Vidéos retirées par ${entry.pseudo}`;
+    }
+    const removed_videos_list = document.getElementById("removed_videos_list");
+    if (removed_videos_list) {
+        removed_videos_list.innerHTML = render_removed_videos_list(entry.removed);
+    }
+    const removed_videos_modal = document.getElementById("removed_videos_modal");
+    removed_videos_modal.showModal();
+}
+
+function get_video_thumb_id(title) {
+    if (!title) return null;
+    if (ids?.[title]) return ids[title];
+    const enTitle = francais_anglais?.[title];
+    if (enTitle && ids?.[enTitle]) return ids[enTitle];
+    const frTitle = anglais_francais?.[title];
+    if (frTitle && ids?.[frTitle]) return ids[frTitle];
+    return null;
+}
 function render_removed_videos_list(removed) {
-    return removed.map(title => `<li>${escape_html(title)}</li>`).join("")
+    if (!Array.isArray(removed) || removed.length === 0) {
+        return `<p class="text-sm text-base-content/60 italic py-2">Aucune vidéo retirée.</p>`;
+    }
+
+    return removed.map(rawTitle => {
+        const displayTitle = anglais_francais?.[rawTitle] || rawTitle;
+        const safeTitle = escape_html(displayTitle);
+        const videoId = get_video_thumb_id(rawTitle);
+
+        const thumbHtml = videoId
+            ? `<img src="./images/thumbs/${escape_html(videoId)}.jpg" loading="lazy" decoding="async" width="64" height="36" class="w-16 aspect-video object-cover rounded-md shadow-sm shrink-0" alt="${safeTitle}" />`
+            : `<div class="w-16 aspect-video rounded-md bg-base-200 flex items-center justify-center shrink-0 text-[10px] text-base-content/40">N/A</div>`;
+
+        return `
+            <div class="flex items-center gap-3 py-2.5 first:pt-1 last:pb-1">
+                ${thumbHtml}
+                <span class="text-sm font-medium leading-snug text-base-content">${safeTitle}</span>
+            </div>`;
+    }).join("");
 }
 
 async function disconnect_account(){
@@ -2224,6 +2270,32 @@ function build_score_chart(q) {
     `
 }
 
+function update_settings_ui(){
+    const lang_select=document.getElementById("lang_select")
+    if (current_lang) lang_select.value=current_lang
+
+    const round_select=document.getElementById("round_select")
+    if (max_rounds) round_select.value=current_lang
+
+    const theme_toggle = document.getElementById("theme_toggle")
+    if (document.documentElement.getAttribute("data-theme")) theme_toggle.checked = document.documentElement.getAttribute("data-theme")!=="dark"
+
+    const allowBlankToggle = document.getElementById("allow_blank")
+    if (allowBlankToggle) allowBlankToggle.checked = authorize_blank
+
+    const playAutomaticToggle = document.getElementById("play_automatic")
+    if (playAutomaticToggle) playAutomaticToggle.checked = play_with_automatic
+
+    const timePreviewToggle = document.getElementById("time_preview_toggle")
+    if (timePreviewToggle) timePreviewToggle.checked = show_time_preview
+
+    const difficulty_select=document.getElementById("difficulty_select")
+    if (current_difficulty) difficulty_select.value=current_difficulty
+
+    const sendStatsToggle = document.getElementById("send_stats_toggle")
+    if (sendStatsToggle) sendStatsToggle.checked = send_stats
+}
+
 async function init_website() {
     current_lang = localStorage.getItem("great_guess_language") || document.getElementById("lang_select").value
     document.getElementById("lang_select").value = current_lang
@@ -2233,20 +2305,12 @@ async function init_website() {
         document.getElementById("lb_round_select").value=max_rounds || 15
         document.getElementById("lb_difficulty_select").value=current_difficulty
         sync_account_ui()
+        update_settings_ui()
         show_home()
     })
 
     transition_high_scores()
     update_difficulty_options()
-    const allowBlankToggle = document.getElementById("allow_blank")
-    if (allowBlankToggle) allowBlankToggle.checked = authorize_blank
-    const playAutomaticToggle = document.getElementById("play_automatic")
-    if (playAutomaticToggle) playAutomaticToggle.checked = play_with_automatic
-    const timePreviewToggle = document.getElementById("time_preview_toggle")
-    if (timePreviewToggle) timePreviewToggle.checked = show_time_preview
-    const sendStatsToggle = document.getElementById("send_stats_toggle")
-    if (sendStatsToggle) sendStatsToggle.checked = send_stats
-
     init_theme()
     update_highscore_display()
     update_round_display()
