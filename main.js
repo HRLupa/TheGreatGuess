@@ -2085,8 +2085,15 @@ function sync_account_ui(){
         disconnect_block.classList.add("hidden")
         anonymous_stats_block.classList.remove("hidden")
         local_data_block.classList.remove("hidden")
+        
     }
-    
+    const leaderboardrows = document.querySelectorAll("#leaderboard_body tr[data-pseudo]");
+
+    leaderboardrows.forEach((row) => {
+        const isMe = Boolean(pseudo) && row.dataset.pseudo === pseudo;
+        row.classList.toggle("bg-primary/10", isMe);
+        row.classList.toggle("font-bold", isMe);
+    });
 }
 
 function escape_html(str) {
@@ -2116,7 +2123,7 @@ function render_leaderboard_rows(entries, my_pseudo) {
             : "";
 
         return `
-            <tr class="${is_me ? "bg-primary/10 font-bold" : ""}">
+            <tr data_pseudo="${safePseudo}" class="${is_me ? "bg-primary/10 font-bold" : ""}">
                 <td>${i + 1}</td>
                 <td><span>${safePseudo}</span></td>
                 <td class="text-right font-mono">
