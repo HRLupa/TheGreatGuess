@@ -840,14 +840,20 @@ function update_suggestions(query) {
     activeSuggestionIndex = -1
     suggestionsEl.innerHTML = matches.map((title, index) => `
         <div class="suggestion-item p-2 sm:p-2.5 hover:bg-primary/20 cursor-pointer font-medium text-xs sm:text-sm transition-colors border-b border-base-200 last:border-none flex items-center justify-between" 
-            data-index="${index}" 
-            onclick="select_suggestion('${escape_title(title)}')">
-            <span class="truncate mr-2">${title}</span>
+            data-index="${index}"
+            data-title="${escape_html(title)}">
+            <span class="truncate mr-2">${escape_html(title)}</span>
             <span class="text-[10px] sm:text-xs text-base-content/40 italic flex items-center gap-1 shrink-0">
                 <svg class="w-3 h-3 text-base-content/40 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
             </span>
         </div>
-    `).join('')
+    `).join("")
+
+    suggestionsEl.querySelectorAll(".suggestion-item").forEach((item) => {
+        item.addEventListener("click", () => {
+            select_suggestion(item.dataset.title ?? "")
+        })
+    })
 
     suggestionsEl.classList.remove("hidden")
 }
