@@ -2087,7 +2087,7 @@ function sync_account_ui(){
         local_data_block.classList.remove("hidden")
         
     }
-    const leaderboardrows = document.querySelectorAll("#leaderboard_body tr[data-pseudo]");
+    const leaderboardrows = document.querySelectorAll("#leaderboard_body tr[data_pseudo]");
 
     leaderboardrows.forEach((row) => {
         const isMe = Boolean(pseudo) && row.dataset.pseudo === pseudo;
