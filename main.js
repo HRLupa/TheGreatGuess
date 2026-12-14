@@ -858,6 +858,7 @@ function update_suggestions(query) {
 }
 
 function select_suggestion(title) {
+    if (!is_game_started) return
     const input = document.getElementById("video_title")
     if (input) input.value = title
     hide_suggestions()
