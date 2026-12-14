@@ -1117,6 +1117,7 @@ function toggle_time_preview() {
     show_time_preview = !show_time_preview
     localStorage.setItem("great_guess_time_preview", show_time_preview)
     changed_settings["time_preview"]=show_time_preview
+    if (localStorage.getItem("great_guess_logged")==="true") send_settings()
     const toggle = document.getElementById("time_preview_toggle")
     if (toggle) toggle.checked = show_time_preview
     update_time_preview()
@@ -1211,6 +1212,7 @@ function toggle_theme() {
     const currentTheme = document.documentElement.getAttribute("data-theme") || "dark"
     const newTheme = currentTheme === "dark" ? "light" : "dark"
     changed_settings["theme"]=newTheme
+    if (localStorage.getItem("great_guess_logged")==="true") send_settings()
     apply_theme(newTheme)
 }
 
@@ -1284,6 +1286,7 @@ function toggle_blank() {
     authorize_blank = !authorize_blank
     localStorage.setItem("great_guess_blank", authorize_blank)
     changed_settings["allow_blank"]=authorize_blank
+    if (localStorage.getItem("great_guess_logged")==="true") send_settings()
     refresh_active_pool()
 }
 
@@ -1291,6 +1294,7 @@ function toggle_automatic() {
     play_with_automatic = !play_with_automatic
     localStorage.setItem("great_guess_automatic", play_with_automatic)
     changed_settings["allow_automatic"]=play_with_automatic
+    if (localStorage.getItem("great_guess_logged")==="true") send_settings()
     refresh_active_pool()
 }
 
@@ -1547,6 +1551,7 @@ function toggle_send_stats() {
     send_stats = document.getElementById("send_stats_toggle").checked
     localStorage.setItem("great_guess_send_stats", send_stats)
     changed_settings["send_stats"]=send_stats
+    if (localStorage.getItem("great_guess_logged")==="true") send_settings()
 }
 
 function confirm_clear_local_data() {
@@ -1697,7 +1702,6 @@ async function import_settings(){
     let isLoggedIn=localStorage.getItem("great_guess_logged")==="true"
     if (isLoggedIn){
         const res=await fetch(`https://thegreatguess.hrlupa0.workers.dev/settings?secret_id=${getId()}`)
-        console.log("got here")
         if (!res.ok) return ;
         const settings=await res.json()
         console.log(settings)
@@ -1708,6 +1712,11 @@ async function import_settings(){
         current_lang=settings.language
         authorize_blank=settings.allow_blank
         current_difficulty=settings.difficulty
+        localStorage.setItem("great_guess_pseudo",pseudo)
+        localStorage.setItem("great_guess_blank",authorize_blank)
+        localStorage.setItem("great_guess_send_stats",send_stats)
+        localStorage.setItem("great_guess_language",current_lang)
+        localStorage.setItem("great_guess_difficulty",current_difficulty)
     }
 }
 
@@ -2321,13 +2330,12 @@ async function init_website() {
     document.getElementById("lang_select").value = current_lang
     getId()
     handle_discord_redirect()
-    import_settings().finally(()=>{
-        document.getElementById("lb_round_select").value=max_rounds || 15
-        document.getElementById("lb_difficulty_select").value=current_difficulty
-        sync_account_ui()
-        update_settings_ui()
-        show_home()
-    })
+    await import_settings()
+    document.getElementById("lb_round_select").value=max_rounds || 15
+    document.getElementById("lb_difficulty_select").value=current_difficulty
+    sync_account_ui()
+    update_settings_ui()
+    show_home()
 
     transition_high_scores()
     update_difficulty_options()
