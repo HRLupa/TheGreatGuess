@@ -995,10 +995,11 @@ function render_video_sidebar() {
     if (!listContainer) return
 
     const renderCard = (v, isDisabled) => {
-        const titleFR = anglais_francais[v.title] || v.title
-        const safeTitle = escape_title(v.title)
-        const safeTitleFR = escape_title(titleFR)
-        const isLastActive = !isDisabled && activeVideos.length === 1
+        const titleFR = anglais_francais[v.title] || v.title;
+        const safeTitle = escape_title(v.title);
+        const safeTitleFRAttr = escape_html(titleFR);
+        const isLastActive = !isDisabled && activeVideos.length === 1;
+        const selectAttr = isDisabled ? "" : `data-select-title="${safeTitleFRAttr}"`;
 
         return `
             <div class="group relative flex items-center gap-3 p-2.5 rounded-xl transition-all ${isDisabled
@@ -1007,12 +1008,12 @@ function render_video_sidebar() {
             }">
                 <img src="./images/thumbs/${v.id}.jpg" 
                     loading="lazy" decoding="async" width="64" height="36"
-                    class="w-20 aspect-video object-cover rounded-md shadow shrink-0 cursor-pointer"
-                    alt="${safeTitleFR}"
-                    onclick="${isDisabled ? '' : `select_suggestion('${safeTitleFR}')`}" />
+                    class="w-20 aspect-video object-cover rounded-md shadow shrink-0 ${isDisabled ? "" : "cursor-pointer"}"
+                    alt="${safeTitleFRAttr}"
+                    ${selectAttr} />
                 
-                <div class="flex-1 min-w-0 cursor-pointer" onclick="${isDisabled ? '' : `select_suggestion('${safeTitleFR}')`}">
-                    <p class="font-semibold text-sm truncate text-base-content" title="${safeTitleFR}">${titleFR}</p>
+                <div class="flex-1 min-w-0 ${isDisabled ? "" : "cursor-pointer"}" ${selectAttr}>
+                    <p class="font-semibold text-sm truncate text-base-content" title="${safeTitleFRAttr}">${escape_html(titleFR)}</p>
                     <p class="text-xs text-base-content/60 font-mono flex items-center gap-1 mt-0.5">
                         <svg class="w-3.5 h-3.5 shrink-0 text-base-content/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -1042,10 +1043,10 @@ function render_video_sidebar() {
                     </button>
                 ` : ''}
             </div>
-        `
-    }
+        `;
+    };
 
-    let html = activeVideos.map(v => renderCard(v, false)).join('')
+    let html = activeVideos.map(v => renderCard(v, false)).join("");
 
     if (inactiveVideos.length > 0) {
         html += `
@@ -1054,13 +1055,19 @@ function render_video_sidebar() {
                     Vidéos masquées (${inactiveVideos.length})
                 </p>
                 <div class="space-y-2">
-                    ${inactiveVideos.map(v => renderCard(v, true)).join('')}
+                    ${inactiveVideos.map(v => renderCard(v, true)).join("")}
                 </div>
             </div>
-        `
+        `;
     }
 
-    listContainer.innerHTML = html
+    listContainer.innerHTML = html;
+
+    listContainer.querySelectorAll("[data-select-title]").forEach((el) => {
+        el.addEventListener("click", () => {
+            select_suggestion(el.dataset.selectTitle ?? "");
+        });
+    });
 }
 
 /* --- APERÇU DU TEMPS INTERPRÉTÉ --- */
