@@ -709,7 +709,6 @@ function show_game_over() {
     const isNewRecord = save_highscore(max_rounds, score)
 
     const justUnlocked = unlock_pro_function()
-    show_unlock_difficulty()
     if (justUnlocked) {
         show_unlock_difficulty()
     }
@@ -1415,7 +1414,7 @@ async function sendResults() {
     if (loggedin){
         payload={
             score,
-            removedcount: disabledVideos.length(), //check if there's a way to cheat this number
+            removedcount: disabledVideos.size, //check if there's a way to cheat this number
             correct_titles: correct_titles_count,
             amount_rounds: max_rounds,
             questions: totalquestions,
