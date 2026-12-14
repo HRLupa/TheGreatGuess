@@ -1418,7 +1418,7 @@ async function sendResults() {
         delete question.raw_guessed_video;
     })
     let payload
-    if (loggedin){
+    if (!loggedin){
         payload={
             score,
             removedcount: disabledVideos.size, //check if there's a way to cheat this number
