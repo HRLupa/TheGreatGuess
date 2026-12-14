@@ -1434,7 +1434,7 @@ async function sendResults() {
         payload={
             secret_id:getId(),
             score,
-            removed:disabledVideos,
+            removed:Array.from(disabledVideos),
             correct_titles: correct_titles_count,
             amount_rounds: max_rounds,
             questions: totalquestions,
