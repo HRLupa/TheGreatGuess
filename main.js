@@ -28,7 +28,7 @@ let manualVideos={} // language:set
 let durations, francais_anglais, anglais_francais, manual_aliases, title_map, phrases, current_question, ids, current_lang, ytPlayer, start_segment, availableVideos, pseudo
 let searchCandidates = []
 let activeSuggestionIndex = -1
-let totalpoints = 0
+let score = 0
 let validated = false
 let authorize_blank = (localStorage.getItem("great_guess_blank") || "true") !== "false"
 let play_with_automatic = (localStorage.getItem("great_guess_automatic") || "true") !== "false"
@@ -148,8 +148,8 @@ function score_guess_quadratic(guessTime, startTime, videoDuration) {
     let maxError = videoDuration * Math.max(0.2, (0.80 - 0.5 * ((Math.max(0, videoDuration - 300)) / 7200) ** 0.2))
     if (error >= maxError) return 0
     let errorRatio = error / maxError
-    let score = 200 * Math.pow(1.02 - errorRatio, 1.4)
-    return Math.min(score, 200)
+    let new_score = 200 * Math.pow(1.02 - errorRatio, 1.4)
+    return Math.min(new_score, 200)
 }
 
 function format_phrase(text) {
@@ -261,18 +261,8 @@ async function submit_title() {
         if (validated) return
     }
     validated = true
-    if (!is_game_started) {
-        is_game_started = true
+    if (score===0 && current_round===1) {
         games_amount++
-        const roundSelect = document.getElementById("round_select")
-        if (roundSelect) roundSelect.disabled = true
-        const refreshBtn = document.getElementById("refresh_videos")
-        const settingsBtn = document.getElementById('settings_btn_header')
-        const themeBtn = document.getElementById('theme_btn_header')
-        if (settingsBtn) settingsBtn.classList.add('hidden');
-        if (themeBtn) themeBtn.classList.remove('hidden');
-        if (refreshBtn) refreshBtn.style.display = "none"
-        render_video_sidebar(availableVideos)
         totalquestions = [totalquestions[totalquestions.length - 1]]
     }
 
@@ -377,21 +367,21 @@ function submit_time() {
     const playback_start_time = phrases[indcontext[0]][2]
 
     const durationvideo = durations[ids[expected_title]]
-    const score = Math.round(score_guess_quadratic(secondsGuessed, exact_quote_start, durationvideo))
+    const new_score = Math.round(score_guess_quadratic(secondsGuessed, exact_quote_start, durationvideo))
     totalquestions[totalquestions.length - 1]["real_time"] = exact_quote_start
-    totalquestions[totalquestions.length - 1]["score"] = 200 + score
+    totalquestions[totalquestions.length - 1]["score"] = 200 + new_score
     totalquestions[totalquestions.length - 1]["time_moment"] = Date.now() - start_segment
     totalquestions[totalquestions.length - 1]["guessed_time"] = secondsGuessed
     totalquestions[totalquestions.length - 1]["video_duration"] = durationvideo
     totalquestions[totalquestions.length - 1]["time_input"] = guess_time_str
 
-    animate_points(score)
+    animate_points(new_score)
 
     // Affichage enrichi des points d'estimation sur l'écran du lecteur vidéo
     const resultHtml = `
         <div class="space-y-2 bg-base-200/50 p-4 rounded-xl border border-base-300">
-            <div class="text-2xl font-black ${score > 0 ? 'text-success' : 'text-warning'}">
-                + ${score} points
+            <div class="text-2xl font-black ${new_score > 0 ? 'text-success' : 'text-warning'}">
+                + ${new_score} points
             </div>
             <div class="text-sm md:text-base text-base-content/90">
                 Moment exact : <strong>${seconds_to_hms(exact_quote_start)}</strong> 
@@ -656,7 +646,7 @@ function change_max_rounds(val) {
 }
 
 function reset_game() {
-    totalpoints = 0
+    score = 0
     correct_titles_count = 0
     current_round = 1
     is_game_over = false
@@ -685,11 +675,6 @@ function reset_game() {
 
     document.getElementById("quiz_content").classList.remove("hidden")
     document.getElementById("game_over_screen").classList.add("hidden")
-
-    const settingsBtn = document.getElementById('settings_btn_header')
-    const themeBtn = document.getElementById('theme_btn_header')
-    if (settingsBtn) settingsBtn.classList.remove('hidden');
-    if (themeBtn) themeBtn.classList.add('hidden');
     refresh_active_pool()
 }
 
@@ -721,7 +706,7 @@ function show_game_over() {
     is_game_over = true
     document.getElementById("quiz_content").classList.add("hidden")
 
-    const isNewRecord = save_highscore(max_rounds, totalpoints)
+    const isNewRecord = save_highscore(max_rounds, score)
 
     const justUnlocked = unlock_pro_function()
     show_unlock_difficulty()
@@ -741,7 +726,7 @@ function show_game_over() {
     const progressBar = document.getElementById("score_progress_bar")
 
     const maxPossible = max_rounds * 400
-    if (finalScoreEl) finalScoreEl.innerText = totalpoints
+    if (finalScoreEl) finalScoreEl.innerText = score
     if (maxPossibleEl) maxPossibleEl.innerText = maxPossible
     if (bestScoreText) bestScoreText.innerText = get_highscore(max_rounds)
     if (correctVideosEl) correctVideosEl.innerText = correct_titles_count
@@ -750,7 +735,7 @@ function show_game_over() {
     // Animation de la barre de progression
     if (progressBar) {
         progressBar.style.width = "0"
-        const percentage = maxPossible > 0 ? Math.min(100, Math.round((totalpoints / maxPossible) * 100)) : 100
+        const percentage = maxPossible > 0 ? Math.min(100, Math.round((score / maxPossible) * 100)) : 100
         // Léger timeout pour laisser l'écran s'afficher avant de déclencher la transition CSS
         setTimeout(() => {
             progressBar.style.width = `${percentage}%`
@@ -767,7 +752,7 @@ function show_game_over() {
 
     update_highscore_display()
     gameOverScreen.classList.remove("hidden")
-    if (totalpoints > score_by_lengths[max_rounds]["valid"]) sendResults()
+    if (score > score_by_lengths[max_rounds]["valid"]) sendResults()
     if (pseudo) send_settings()
 }
 
@@ -781,10 +766,10 @@ function get_highscore(rounds, diff = current_difficulty) {
     return parseInt(localStorage.getItem(get_highscore_key(rounds, diff)) || "0", 10)
 }
 
-function save_highscore(rounds, score, diff = current_difficulty) {
+function save_highscore(rounds, highscore, diff = current_difficulty) {
     const current = get_highscore(rounds, diff)
-    if (score > current) {
-        localStorage.setItem(get_highscore_key(rounds, diff), score)
+    if (highscore > current) {
+        localStorage.setItem(get_highscore_key(rounds, diff), highscore)
         return true
     }
     return false
@@ -800,9 +785,9 @@ function update_highscore_display() {
 /* --- ANIMATION DES POINTS --- */
 
 function animate_points(addedPoints) {
-    const targetPoints = totalpoints + addedPoints
-    const startPoints = totalpoints
-    totalpoints = targetPoints
+    const targetPoints = score + addedPoints
+    const startPoints = score
+    score = targetPoints
 
     const display = document.getElementById("points_display")
     const duration = 1000
@@ -826,7 +811,7 @@ function animate_points(addedPoints) {
 /* --- SUGGESTIONS --- */
 
 function escape_title(str) {
-    return str ? str.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;") : ""
+    return str ? str.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;").replace("\\","") : ""
 }
 
 function update_suggestions(query) {
@@ -1022,7 +1007,7 @@ function render_video_sidebar() {
                     onclick="${isDisabled ? '' : `select_suggestion('${safeTitleFR}')`}" />
                 
                 <div class="flex-1 min-w-0 cursor-pointer" onclick="${isDisabled ? '' : `select_suggestion('${safeTitleFR}')`}">
-                    <p class="font-semibold text-sm truncate text-base-content" title="${titleFR}">${titleFR}</p>
+                    <p class="font-semibold text-sm truncate text-base-content" title="${safeTitleFR}">${titleFR}</p>
                     <p class="text-xs text-base-content/60 font-mono flex items-center gap-1 mt-0.5">
                         <svg class="w-3.5 h-3.5 shrink-0 text-base-content/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -1271,7 +1256,7 @@ function update_difficulty_options() {
 }
 
 function unlock_pro_function() {
-    if (totalpoints >= score_by_lengths[max_rounds]["perfect"]) {
+    if (score >= score_by_lengths[max_rounds]["perfect"]) {
         const wasUnlocked = is_extra_difficulty_unlocked()
         localStorage.setItem("great_guess_unlocked", "true")
         return !wasUnlocked
@@ -1415,33 +1400,49 @@ function getId() {
 }
 
 async function sendResults() {
-    if (!send_stats) return
+    const loggedin=localStorage.getItem("great_guess_logged")==="true"
+    if (!send_stats && !loggedin) return
     totalquestions.forEach(question=>{
         delete question.raw_guessed_video;
     })
-    const payload = {
-        score: totalpoints,
-        removed: Array.from(disabledVideos),
-        correct_titles: correct_titles_count,
-        amount_rounds: max_rounds,
-        questions: totalquestions,
-        difficulty: current_difficulty,
-        language: current_lang,
-        allows_blank: authorize_blank ? 1 : 0
-    };
-
-    try {
-        const response = await fetch("https://thegreatguess.hrlupa0.workers.dev/", {
+    let payload
+    if (loggedin){
+        payload={
+            score,
+            removedcount: disabledVideos.length(), //check if there's a way to cheat this number
+            correct_titles: correct_titles_count,
+            amount_rounds: max_rounds,
+            questions: totalquestions,
+            difficulty: current_difficulty,
+            language:current_lang,
+            allows_blank: authorize_blank?1:0
+        }
+    }
+    else {
+        payload={
+            secret_id:getId(),
+            score,
+            removed:disabledVideos,
+            correct_titles: correct_titles_count,
+            amount_rounds: max_rounds,
+            questions: totalquestions,
+            difficulty: current_difficulty,
+            language: current_lang,
+            allow_blank:authorize_blank?1:0
+        }
+    }
+    try{
+        const response= await fetch(`https://thegreatguess.hrlupa0.workers.dev/${loggedin?"":"no"}auth/send`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
         });
-
-        if (response.status === 429) {
-            console.warn("No results stored : Less than 2 minutes since last result");
+        if (response.status!==200){
+            console.warn(`Something has gone wrong : Error ${response.status} (${response.statusText})`)
         }
-    } catch (err) {
-        console.error("Error with result storage", err);
+    }
+    catch (err){
+        console.error("Error with result storage",err)
     }
 }
 async function send_settings(){
@@ -1954,22 +1955,24 @@ function toggle_summary_detailed() {
 function show_home() {
     const home_screen=document.getElementById("home_screen")
     const game_screen=document.getElementById("game_screen")
-    const sidebar=document.getElementById("sidebar")
     if (home_screen){
         home_screen.classList.remove("hidden")
     }
     if (game_screen){
         game_screen.classList.add("hidden")
     }
-    if (sidebar){
-        sidebar.classList.add("hidden")
-    }
+    is_game_started = false
+    const refreshBtn = document.getElementById("refresh_videos")
+    const settingsBtn = document.getElementById('settings_btn_header')
+    if (settingsBtn) settingsBtn.classList.remove('hidden');
+    console.log("settings are back")
+    if (refreshBtn) refreshBtn.style.display = "inline"
+    if (availableVideos) render_video_sidebar(availableVideos)
     load_leaderboard()
 }
 function start_game(){
     const home_screen=document.getElementById("home_screen")
     const game_screen=document.getElementById("game_screen")
-    const sidebar=document.getElementById("sidebar")
     const video_title=document.getElementById("video_title")
     if (home_screen){
         home_screen.classList.add("hidden")
@@ -1977,15 +1980,20 @@ function start_game(){
     if (game_screen){
         game_screen.classList.remove("hidden")
     }
-    if (sidebar){
-        sidebar.classList.remove("hidden")
-    }
+    is_game_started = true
+    games_amount++
+    const refreshBtn = document.getElementById("refresh_videos")
+    const settingsBtn = document.getElementById('settings_btn_header')
+    if (settingsBtn) settingsBtn.classList.add('hidden');
+    console.log(settingsBtn.classList)
+    if (refreshBtn) refreshBtn.style.display = "none"
+    render_video_sidebar(availableVideos)
     if (video_title){
         video_title.focus()
     }
 }
 function confirm_go_home(){
-    if (is_game_started && !is_game_over){
+    if (is_game_started && !is_game_over && score!==0){
         document.getElementById("go_home_warning_modal")?.showModal()
     }
     else {
@@ -2275,7 +2283,7 @@ function update_settings_ui(){
     if (current_lang) lang_select.value=current_lang
 
     const round_select=document.getElementById("round_select")
-    if (max_rounds) round_select.value=current_lang
+    if (max_rounds) round_select.value=max_rounds
 
     const theme_toggle = document.getElementById("theme_toggle")
     if (document.documentElement.getAttribute("data-theme")) theme_toggle.checked = document.documentElement.getAttribute("data-theme")!=="dark"
