@@ -1704,7 +1704,6 @@ async function import_settings(){
         const res=await fetch(`https://thegreatguess.hrlupa0.workers.dev/settings?secret_id=${getId()}`)
         if (!res.ok) return ;
         const settings=await res.json()
-        console.log(settings)
         pseudo=settings.pseudo
         disabledVideos=new Set(settings.removed)
         send_stats=settings.allow_stats
@@ -1986,7 +1985,6 @@ function show_home() {
     const refreshBtn = document.getElementById("refresh_videos")
     const settingsBtn = document.getElementById('settings_btn_header')
     if (settingsBtn) settingsBtn.classList.remove('hidden');
-    console.log("settings are back")
     if (refreshBtn) refreshBtn.style.display = "inline"
     if (availableVideos) render_video_sidebar(availableVideos)
     load_leaderboard()
@@ -2006,7 +2004,6 @@ function start_game(){
     const refreshBtn = document.getElementById("refresh_videos")
     const settingsBtn = document.getElementById('settings_btn_header')
     if (settingsBtn) settingsBtn.classList.add('hidden');
-    console.log(settingsBtn.classList)
     if (refreshBtn) refreshBtn.style.display = "none"
     render_video_sidebar(availableVideos)
     if (video_title){
@@ -2133,10 +2130,8 @@ function render_leaderboard_rows(entries, my_pseudo) {
 }
 
 function show_removed_videos(index) {
-    console.log(leaderboard_entries)
     const entry = leaderboard_entries[index];
     if (!entry) return;
-    console.log("entry : ",entry)
     const removed_videos_title = document.getElementById("removed_videos_title");
     if (removed_videos_title) {
         removed_videos_title.textContent = `Vidéos retirées par ${entry.pseudo}`;
@@ -2187,8 +2182,8 @@ async function disconnect_account(){
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({"secret_id":getId()})
     });
-    sync_account_ui()
     pseudo=undefined
+    sync_account_ui()
 }
 
 // Imported function
