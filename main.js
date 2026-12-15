@@ -1761,7 +1761,7 @@ async function import_settings(){
         localStorage.setItem("great_guess_automatic",play_with_automatic)
         localStorage.setItem("great_guess_language",current_lang)
         localStorage.setItem("great_guess_difficulty",current_difficulty)
-        if (login_discord!==true) document.getElementById("btn_discord_login_account")?.classList.remove("hidden")
+        if (login_discord===true) document.getElementById("btn_discord_login_account")?.classList.add("hidden")
     }
 }
 
@@ -2233,7 +2233,7 @@ async function disconnect_account(){
     });
     localStorage.setItem("great_guess_logged","false")
     localStorage.removeItem("great_guess_pseudo")
-    document.getElementById("btn_discord_login_account").classList.add("hidden")
+    document.getElementById("btn_discord_login_account").classList.remove("hidden")
     pseudo=undefined
     sync_account_ui()
 }
