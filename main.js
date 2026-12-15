@@ -31,7 +31,7 @@ let searchCandidates = []
 let activeSuggestionIndex = -1
 let score = 0
 let validated = false
-let authorize_blank = (localStorage.getItem("great_guess_blank") || "true") !== "false"
+let allow_blank = (localStorage.getItem("great_guess_blank") || "true") !== "false"
 let play_with_automatic = (localStorage.getItem("great_guess_automatic") || "true") !== "false"
 let show_time_preview = (localStorage.getItem("great_guess_time_preview") || "true") !== "false"
 let send_stats = (localStorage.getItem("great_guess_send_stats") || "true") !== "false"
@@ -246,7 +246,7 @@ function overnormalyze(title) {
 async function submit_title() {
     if (validated) return
     const video_input = document.getElementById("video_title")
-    if (video_input.value.trim() === "" && !authorize_blank) {
+    if (video_input.value.trim() === "" && !allow_blank) {
         video_input.classList.add("input-error")
         return
     }
@@ -1280,9 +1280,9 @@ function is_extra_difficulty_unlocked() {
 }
 
 function toggle_blank() {
-    authorize_blank = !authorize_blank
-    localStorage.setItem("great_guess_blank", authorize_blank)
-    send_settings({allows_blank:authorize_blank})
+    allow_blank = !allow_blank
+    localStorage.setItem("great_guess_blank", allow_blank)
+    send_settings({allow_blank:allow_blank})
     refresh_active_pool()
 }
 
@@ -1426,7 +1426,7 @@ async function sendResults() {
             questions: totalquestions,
             difficulty: current_difficulty,
             language:current_lang,
-            allows_blank: authorize_blank?1:0
+            allow_blank: allow_blank?1:0
         }
     }
     else {
@@ -1439,7 +1439,7 @@ async function sendResults() {
             questions: totalquestions,
             difficulty: current_difficulty,
             language: current_lang,
-            allows_blank:authorize_blank?1:0
+            allow_blank:allow_blank?1:0
         }
     }
     try{
@@ -1679,7 +1679,7 @@ async function handle_create_account_from_prompt() {
                 allow_stats: Boolean(document.getElementById("send_stats_toggle")?.checked ?? true),
                 allow_automatic: Boolean(document.getElementById("play_automatic")?.checked ?? true),
                 language: current_lang ?? "fr",
-                allows_blank: Boolean(document.getElementById("allow_blank")?.checked ?? false),
+                allow_blank: Boolean(document.getElementById("allow_blank")?.checked ?? false),
                 difficulty: current_difficulty ?? "normal",
             }),
         });
@@ -1756,12 +1756,12 @@ async function import_settings(){
         send_stats=settings.allow_stats
         play_with_automatic=settings.allow_automatic
         if (settings.language) current_lang=settings.language
-        authorize_blank=settings.allows_blank
+        allow_blank=settings.allow_blank
         if (settings.difficulty) current_difficulty=settings.difficulty
         login_discord=settings.connected_discord
         localStorage.setItem("great_guess_logged","true")
         localStorage.setItem("great_guess_pseudo",pseudo)
-        localStorage.setItem("great_guess_blank",authorize_blank)
+        localStorage.setItem("great_guess_blank",allow_blank)
         localStorage.setItem("great_guess_send_stats",send_stats)
         localStorage.setItem("great_guess_automatic",play_with_automatic)
         localStorage.setItem("great_guess_language",current_lang)
@@ -2362,7 +2362,7 @@ function update_settings_ui(){
     if (document.documentElement.getAttribute("data-theme")) theme_toggle.checked = document.documentElement.getAttribute("data-theme")!=="dark"
 
     const allowBlankToggle = document.getElementById("allow_blank")
-    if (allowBlankToggle) allowBlankToggle.checked = authorize_blank
+    if (allowBlankToggle) allowBlankToggle.checked = allow_blank
 
     const playAutomaticToggle = document.getElementById("play_automatic")
     if (playAutomaticToggle) playAutomaticToggle.checked = play_with_automatic
