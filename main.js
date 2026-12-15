@@ -1621,6 +1621,7 @@ async function handle_create_account_from_prompt() {
         return;
     }
     pseudo=pseudoattempt
+    localStorage.setItem("great_guess_pseudo",pseudo)
     if (btn) btn.disabled = true;
     try {
         const res = await fetch("https://thegreatguess.hrlupa0.workers.dev/create/account", {
@@ -1637,13 +1638,13 @@ async function handle_create_account_from_prompt() {
                 difficulty: current_difficulty ?? "normal",
             }),
         });
-
         if (!res.ok) {
+            pseudo=undefined
+            localStorage.removeItem("great_guess_pseudo")
             const errText = await res.text().catch(() => "Erreur lors de la création du compte.");
             setError(errText || "Erreur lors de la création du compte.");
             return;
         }
-
         localStorage.setItem("great_guess_logged","true")
         sync_account_ui()
         document.getElementById("account_prompt_modal")?.close();
@@ -1712,6 +1713,7 @@ async function import_settings(){
         current_lang=settings.language
         authorize_blank=settings.allow_blank
         current_difficulty=settings.difficulty
+        localStorage.setItem("great_guess_logged","true")
         localStorage.setItem("great_guess_pseudo",pseudo)
         localStorage.setItem("great_guess_blank",authorize_blank)
         localStorage.setItem("great_guess_send_stats",send_stats)
@@ -2067,9 +2069,9 @@ function sync_account_ui(){
     const account_settings_section=document.getElementById("account_settings_section")
     const account_delete_block=document.getElementById("account_delete_block")
     const disconnect_block=document.getElementById("disconnect_block")
-    const anonymous_stats_block=document.getElementById("anonymous_stats_block")
     const local_data_block=document.getElementById("local_data_block")
     const change_pseudo_input=document.getElementById("change_pseudo_input")
+    const anonymous_stats_block=document.getElementById("anonymous_stats_block")
     if (logged){
         account_btn_label.textContent=pseudo
         account_settings_section.classList.remove("hidden")
@@ -2077,6 +2079,7 @@ function sync_account_ui(){
         disconnect_block.classList.remove("hidden")
         anonymous_stats_block.classList.add("hidden")
         local_data_block.classList.add("hidden")
+        anonymous_stats_block.classList.add("hidden")
         change_pseudo_input.placeholder=pseudo
     }
     else{
@@ -2086,7 +2089,7 @@ function sync_account_ui(){
         disconnect_block.classList.add("hidden")
         anonymous_stats_block.classList.remove("hidden")
         local_data_block.classList.remove("hidden")
-        
+        anonymous_stats_block.classList.remove("hidden")
     }
     const leaderboardrows = document.querySelectorAll("#leaderboard_body tr[data_pseudo]");
 
@@ -2184,12 +2187,13 @@ function render_removed_videos_list(removed) {
 }
 
 async function disconnect_account(){
-    localStorage.setItem("great_guess_logged","false")
     await fetch("https://thegreatguess.hrlupa0.workers.dev/disconnect/account", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({"secret_id":getId()})
     });
+    localStorage.setItem("great_guess_logged","false")
+    localStorage.removeItem("great_guess_pseudo")
     pseudo=undefined
     sync_account_ui()
 }
