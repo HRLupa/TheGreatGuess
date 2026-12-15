@@ -2120,9 +2120,9 @@ function render_leaderboard_rows(entries, my_pseudo) {
             ? `<button type="button"
                     onclick="show_removed_videos(${i})"
                     class="inline-flex items-center justify-center w-5 h-5 rounded-full border border-base-content/30 bg-base-200/60 text-base-content/70 opacity-55 hover:opacity-100 hover:bg-base-300/80 transition-all text-[11px] font-bold shrink-0 cursor-pointer p-0"
-                    title="Voir les vidéos retirées (${entry.removed.length})"
+                    title="Voir les vidéos retirées"
                     aria-label="Voir les vidéos retirées par ${safePseudo}">
-                <span class="flex items-center justify-center w-full h-full leading-none translate-y-[0.5px]">?</span>
+                <span class="flex items-center justify-center w-full h-full leading-none translate-y-[0.5px]">${entry.removed.length}</span>
             </button>`
             : "";
 
