@@ -1458,13 +1458,18 @@ async function sendResults() {
 }
 async function send_settings(setting){
     if (!is_logged_in()) return
-    const res=await fetch("https://thegreatguess.hrlupa0.workers.dev/change/settings",{
-        method:"POST",
-        headers:{"Content-Type": "application/json"},
-        body: {secret_id:getId(), ...setting}
-    })
-    if (!res.ok){
-        console.log(res.statusText)
+    try{
+        const res=await fetch("https://thegreatguess.hrlupa0.workers.dev/change/settings",{
+            method:"POST",
+            headers:{"Content-Type": "application/json"},
+            body: JSON.stringify({secret_id:getId(), ...setting})
+        })
+        if (!res.ok){
+            console.log(res.statusText)
+        }
+    }
+    catch (err){
+        console.warn("Could not update settings")
     }
 }
 
