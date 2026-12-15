@@ -12,8 +12,6 @@ const LANG_CONFIG = {
 
 const disabledByDefault=["Tous les boss de Dark Souls 3 d'affilée sans mourir"]
 
-let changed_settings={}
-
 let games_amount=0
 let transcriptsByLang = {}
 let transcripts = {}
@@ -25,7 +23,10 @@ let is_game_over = false
 let is_game_started = false
 let disabledVideos = new Set()
 let manualVideos={} // language:set
-let durations, francais_anglais, anglais_francais, manual_aliases, title_map, phrases, current_question, ids, current_lang, ytPlayer, start_segment, availableVideos, pseudo
+let durations, francais_anglais, anglais_francais, manual_aliases, title_map, phrases, current_question, ids, current_lang, ytPlayer, start_segment, availableVideos, login_discord
+let pseudo=localStorage.getItem("great_guess_pseudo")
+const is_logged_in = () => localStorage.getItem("great_guess_logged") === "true"
+let is_game_id_revealed = true;
 let searchCandidates = []
 let activeSuggestionIndex = -1
 let score = 0
@@ -641,7 +642,6 @@ function update_round_display() {
 function change_max_rounds(val) {
     max_rounds = parseInt(val, 10)
     localStorage.setItem("great_guess_max_rounds", max_rounds)
-    changed_settings["rounds_amount"]=max_rounds
     reset_game()
 }
 
@@ -671,7 +671,6 @@ function reset_game() {
     update_highscore_display()
     update_difficulty_badges()
     totalquestions = []
-    changed_settings={}
 
     document.getElementById("quiz_content").classList.remove("hidden")
     document.getElementById("game_over_screen").classList.add("hidden")
@@ -752,7 +751,6 @@ function show_game_over() {
     update_highscore_display()
     gameOverScreen.classList.remove("hidden")
     if (score > score_by_lengths[max_rounds]["valid"]) sendResults()
-    if (pseudo) send_settings()
 }
 
 /* --- GESTION DES HIGH SCORES (LOCAL STORAGE) --- */
@@ -942,6 +940,7 @@ async function toggle_video_status(videoTitle) {
     }
 
     refresh_active_pool()
+    send_settings({removed:[...disabledVideos]})
 }
 
 function refresh_active_pool() {
@@ -1117,8 +1116,7 @@ function update_time_preview() {
 function toggle_time_preview() {
     show_time_preview = !show_time_preview
     localStorage.setItem("great_guess_time_preview", show_time_preview)
-    changed_settings["time_preview"]=show_time_preview
-    if (localStorage.getItem("great_guess_logged")==="true") send_settings()
+    send_settings({time_preview:show_time_preview})
     const toggle = document.getElementById("time_preview_toggle")
     if (toggle) toggle.checked = show_time_preview
     update_time_preview()
@@ -1141,7 +1139,7 @@ function change_language(newLang) {
     disabledVideos.clear()
     current_lang = newLang
     localStorage.setItem("great_guess_language", newLang)
-    changed_settings["language"]=newLang
+    send_settings({"language":newLang,removed:[]})
 
     transcripts = transcriptsByLang[current_lang] || {}
 
@@ -1212,8 +1210,6 @@ function apply_theme(theme,persist=true) {
 function toggle_theme() {
     const currentTheme = document.documentElement.getAttribute("data-theme") || "dark"
     const newTheme = currentTheme === "dark" ? "light" : "dark"
-    changed_settings["theme"]=newTheme
-    if (localStorage.getItem("great_guess_logged")==="true") send_settings()
     apply_theme(newTheme)
 }
 
@@ -1230,7 +1226,7 @@ function change_difficulty(new_difficulty) {
     if (difficulties[new_difficulty]) {
         current_difficulty = new_difficulty
         localStorage.setItem("great_guess_difficulty", current_difficulty)
-        changed_settings["difficulty"]=current_difficulty
+        send_settings({difficulty:current_difficulty})
         update_difficulty_description()
         update_highscore_display()
         const currentSet = manualVideos[current_lang] || new Set()
@@ -1286,16 +1282,14 @@ function is_extra_difficulty_unlocked() {
 function toggle_blank() {
     authorize_blank = !authorize_blank
     localStorage.setItem("great_guess_blank", authorize_blank)
-    changed_settings["allow_blank"]=authorize_blank
-    if (localStorage.getItem("great_guess_logged")==="true") send_settings()
+    send_settings({allows_blank:authorize_blank})
     refresh_active_pool()
 }
 
 function toggle_automatic() {
     play_with_automatic = !play_with_automatic
     localStorage.setItem("great_guess_automatic", play_with_automatic)
-    changed_settings["allow_automatic"]=play_with_automatic
-    if (localStorage.getItem("great_guess_logged")==="true") send_settings()
+    send_settings({allow_automatic:play_with_automatic})
     refresh_active_pool()
 }
 
@@ -1417,7 +1411,7 @@ function getId() {
 }
 
 async function sendResults() {
-    const loggedin=localStorage.getItem("great_guess_logged")==="true"
+    const loggedin=is_logged_in()
     if (!send_stats && !loggedin) return
     totalquestions.forEach(question=>{
         delete question.raw_guessed_video;
@@ -1445,7 +1439,7 @@ async function sendResults() {
             questions: totalquestions,
             difficulty: current_difficulty,
             language: current_lang,
-            allow_blank:authorize_blank?1:0
+            allows_blank:authorize_blank?1:0
         }
     }
     try{
@@ -1462,12 +1456,12 @@ async function sendResults() {
         console.error("Error with result storage",err)
     }
 }
-async function send_settings(){
-    changed_settings["secret_id"]=getId()
+async function send_settings(setting){
+    if (!is_logged_in()) return
     const res=await fetch("https://thegreatguess.hrlupa0.workers.dev/change/settings",{
         method:"POST",
         headers:{"Content-Type": "application/json"},
-        body: JSON.stringify(changed_settings)
+        body: {secret_id:getId(), ...setting}
     })
     if (!res.ok){
         console.log(res.statusText)
@@ -1551,8 +1545,7 @@ function play_video(expected_title, startTime) {
 function toggle_send_stats() {
     send_stats = document.getElementById("send_stats_toggle").checked
     localStorage.setItem("great_guess_send_stats", send_stats)
-    changed_settings["send_stats"]=send_stats
-    if (localStorage.getItem("great_guess_logged")==="true") send_settings()
+    send_settings({allow_stats:send_stats})
 }
 
 function confirm_clear_local_data() {
@@ -1583,10 +1576,57 @@ async function delete_account(){
     sync_account_ui()
 }
 
+function reset_game_id_ui() {
+    is_game_id_revealed = false;
+    const valueEl = document.getElementById("game_id_value");
+    const revealBtn = document.getElementById("game_id_reveal_btn");
+    const feedbackEl = document.getElementById("game_id_feedback");
+
+    if (valueEl) {
+        valueEl.textContent = getId();
+        valueEl.classList.add("blur-sm", "select-none");
+        valueEl.classList.remove("select-all");
+    }
+    if (revealBtn) revealBtn.setAttribute("aria-pressed", "false");
+    if (feedbackEl) {
+        feedbackEl.textContent = "";
+        feedbackEl.classList.add("hidden");
+    }
+}
+
+function toggle_game_id_visibility() {
+    is_game_id_revealed = !is_game_id_revealed;
+    const valueEl = document.getElementById("game_id_value");
+    const revealBtn = document.getElementById("game_id_reveal_btn");
+
+    if (valueEl) {
+        valueEl.textContent = getId();
+        valueEl.classList.toggle("blur-sm", !is_game_id_revealed);
+        valueEl.classList.toggle("select-none", !is_game_id_revealed);
+        valueEl.classList.toggle("select-all", is_game_id_revealed);
+    }
+    if (revealBtn) revealBtn.setAttribute("aria-pressed", String(is_game_id_revealed));
+}
+
+async function copy_game_id() {
+    const id = getId();
+    const feedbackEl = document.getElementById("game_id_feedback");
+
+    try {
+        await navigator.clipboard.writeText(id);
+        if (feedbackEl) {
+            feedbackEl.textContent = "Code copié dans le presse-papiers.";
+            feedbackEl.classList.remove("hidden");
+        }
+    } catch (err) {
+        console.error("Failed to copy game_id:", err);
+    }
+}
+
 function maybe_open_account_prompt_on_game_over() {
-    // À appeler tout au début de l'affichage de #game_over_screen
-    const isLoggedIn = Boolean(typeof pseudo === "string" && pseudo.trim().length > 0);
-    if (isLoggedIn) return;
+    // À appeler tout au début de l'affichage de #game_over_screen  
+    const logged = Boolean(typeof pseudo === "string" && pseudo.trim().length > 0);
+    if (logged) return;
 
     const feedback = document.getElementById("prompt_account_feedback");
     const input = document.getElementById("prompt_pseudo_input");
@@ -1634,7 +1674,7 @@ async function handle_create_account_from_prompt() {
                 allow_stats: Boolean(document.getElementById("send_stats_toggle")?.checked ?? true),
                 allow_automatic: Boolean(document.getElementById("play_automatic")?.checked ?? true),
                 language: current_lang ?? "fr",
-                allow_blank: Boolean(document.getElementById("allow_blank")?.checked ?? false),
+                allows_blank: Boolean(document.getElementById("allow_blank")?.checked ?? false),
                 difficulty: current_difficulty ?? "normal",
             }),
         });
@@ -1701,8 +1741,8 @@ function handle_discord_redirect() {
 }
 
 async function import_settings(){
-    let isLoggedIn=localStorage.getItem("great_guess_logged")==="true"
-    if (isLoggedIn){
+    let logged=is_logged_in()
+    if (logged){
         const res=await fetch(`https://thegreatguess.hrlupa0.workers.dev/settings?secret_id=${getId()}`)
         if (!res.ok) return ;
         const settings=await res.json()
@@ -1710,15 +1750,18 @@ async function import_settings(){
         disabledVideos=new Set(settings.removed)
         send_stats=settings.allow_stats
         play_with_automatic=settings.allow_automatic
-        current_lang=settings.language
-        authorize_blank=settings.allow_blank
-        current_difficulty=settings.difficulty
+        if (settings.language) current_lang=settings.language
+        authorize_blank=settings.allows_blank
+        if (settings.difficulty) current_difficulty=settings.difficulty
+        login_discord=settings.connected_discord
         localStorage.setItem("great_guess_logged","true")
         localStorage.setItem("great_guess_pseudo",pseudo)
         localStorage.setItem("great_guess_blank",authorize_blank)
         localStorage.setItem("great_guess_send_stats",send_stats)
+        localStorage.setItem("great_guess_automatic",play_with_automatic)
         localStorage.setItem("great_guess_language",current_lang)
         localStorage.setItem("great_guess_difficulty",current_difficulty)
+        if (login_discord!==true) document.getElementById("btn_discord_login_account")?.classList.remove("hidden")
     }
 }
 
@@ -2003,7 +2046,6 @@ function start_game(){
         game_screen.classList.remove("hidden")
     }
     is_game_started = true
-    games_amount++
     const refreshBtn = document.getElementById("refresh_videos")
     const settingsBtn = document.getElementById('settings_btn_header')
     if (settingsBtn) settingsBtn.classList.add('hidden');
@@ -2057,44 +2099,41 @@ async function load_leaderboard(){
 }
 function open_account(){
     if (pseudo){
-        open_settings_modal()
+        reset_game_id_ui()
+        const account_modal = document.getElementById("account_modal");
+        if (account_modal) account_modal.showModal();
     }
     else{
         document.getElementById("account_prompt_modal").showModal()
     }
 }
 function sync_account_ui(){
-    const logged=Boolean(pseudo)
+    const logged=is_logged_in()
     const account_btn_label=document.getElementById("account_btn_label")
-    const account_settings_section=document.getElementById("account_settings_section")
     const account_delete_block=document.getElementById("account_delete_block")
     const disconnect_block=document.getElementById("disconnect_block")
     const local_data_block=document.getElementById("local_data_block")
     const change_pseudo_input=document.getElementById("change_pseudo_input")
     const anonymous_stats_block=document.getElementById("anonymous_stats_block")
     if (logged){
-        account_btn_label.textContent=pseudo
-        account_settings_section.classList.remove("hidden")
-        account_delete_block.classList.remove("hidden")
-        disconnect_block.classList.remove("hidden")
-        anonymous_stats_block.classList.add("hidden")
-        local_data_block.classList.add("hidden")
-        anonymous_stats_block.classList.add("hidden")
-        change_pseudo_input.placeholder=pseudo
+        if (account_btn_label) account_btn_label.textContent=pseudo
+        if (account_delete_block) account_delete_block.classList.remove("hidden")
+        if (disconnect_block) disconnect_block.classList.remove("hidden")
+        if (local_data_block) local_data_block.classList.add("hidden")
+        if (anonymous_stats_block) anonymous_stats_block.classList.remove("hidden")
+        if (change_pseudo_input) change_pseudo_input.placeholder=pseudo
     }
     else{
-        account_btn_label.textContent="Se connecter"
-        account_settings_section.classList.add("hidden")
-        account_delete_block.classList.add("hidden")
-        disconnect_block.classList.add("hidden")
-        anonymous_stats_block.classList.remove("hidden")
-        local_data_block.classList.remove("hidden")
-        anonymous_stats_block.classList.remove("hidden")
+        if (account_btn_label) account_btn_label.textContent="Se connecter"
+        if (account_delete_block) account_delete_block.classList.add("hidden")
+        if (disconnect_block) disconnect_block.classList.add("hidden")
+        if (anonymous_stats_block) anonymous_stats_block.classList.add("hidden")
+        if (local_data_block) local_data_block.classList.remove("hidden")
     }
     const leaderboardrows = document.querySelectorAll("#leaderboard_body tr[data_pseudo]");
 
     leaderboardrows.forEach((row) => {
-        const isMe = Boolean(pseudo) && row.dataset.pseudo === pseudo;
+        const isMe = logged && row.dataset.pseudo === pseudo;
         row.classList.toggle("bg-primary/10", isMe);
         row.classList.toggle("font-bold", isMe);
     });
@@ -2194,6 +2233,7 @@ async function disconnect_account(){
     });
     localStorage.setItem("great_guess_logged","false")
     localStorage.removeItem("great_guess_pseudo")
+    document.getElementById("btn_discord_login_account").classList.add("hidden")
     pseudo=undefined
     sync_account_ui()
 }
@@ -2337,12 +2377,7 @@ async function init_website() {
     document.getElementById("lang_select").value = current_lang
     getId()
     handle_discord_redirect()
-    await import_settings()
-    document.getElementById("lb_round_select").value=max_rounds || 15
-    document.getElementById("lb_difficulty_select").value=current_difficulty
-    sync_account_ui()
-    update_settings_ui()
-    show_home()
+    
 
     transition_high_scores()
     update_difficulty_options()
@@ -2350,6 +2385,19 @@ async function init_website() {
     update_highscore_display()
     update_round_display()
     update_difficulty_badges()
+    try{
+        import_settings().finally(()=>{
+            document.getElementById("lb_round_select").value=max_rounds || 15
+            document.getElementById("lb_difficulty_select").value=current_difficulty
+            sync_account_ui()
+            update_settings_ui()
+            show_home()
+            first_load()
+        })
+    }
+    catch (err){
+        console.err("Could not import settings : ",err.statusText)
+    }
     const titleInput = document.getElementById("video_title")
     const timeInput = document.getElementById("time_input")
     const pseudoInput=document.getElementById("prompt_pseudo_input")
@@ -2425,7 +2473,7 @@ async function init_website() {
             }
         }
     })
-    first_load()
+    
 }
 
 if (document.readyState !== "loading") {
