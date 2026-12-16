@@ -1481,24 +1481,25 @@ function onYouTubeIframeAPIReady() {
 }
 
 function load_youtube_player() {
-    if (youtube_requested) return
-    youtube_requested = true
-    if (youtube_pending) youtube_pending.autoplay = true // le clic sur « Lire » lance la lecture
+    if (youtube_requested) return;
+    youtube_requested = true;
+    if (youtube_pending) youtube_pending.autoplay = true;
 
-    const frame = document.getElementById("ytPlayer")
-    frame.src = "https://www.youtube.com/embed/?enablejsapi=1"
-    show_youtube_gate(false)
-    refresh_thumbnails()
-
-    const script = document.createElement("script")
-    script.src = "https://www.youtube.com/iframe_api"
-    script.async = true
-    script.onerror = () => { // YouTube injoignable (bloqueur, réseau) : on revient au bouton
-        youtube_requested = false
-        frame.removeAttribute("src")
-        show_youtube_gate(true)
+    const frame = document.getElementById("ytPlayer");
+    if (frame) {
+        frame.src = "https://www.youtube.com/embed/?enablejsapi=1";
     }
-    document.head.appendChild(script)
+    show_youtube_gate(false);
+
+    const script = document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    script.async = true;
+    script.onerror = () => {
+        youtube_requested = false;
+        if (frame) frame.removeAttribute("src");
+        show_youtube_gate(true);
+    };
+    document.head.appendChild(script);
 }
 function show_youtube_gate(visible) {
     const gate = document.getElementById("youtube_gate")
