@@ -1032,7 +1032,8 @@ function render_video_sidebar() {
                         ${isDisabled ? `
                             <svg class="w-5 h-5 block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <circle cx="12" cy="12" r="9"/>
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v8m-4-4h8"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v8m-4-4h8"
+                                data-video=${v.title}/>
                             </svg>
                         ` : `
                             <svg class="w-5 h-5 block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1425,8 +1426,7 @@ async function sendResults() {
             amount_rounds: max_rounds,
             questions: totalquestions,
             difficulty: current_difficulty,
-            language:current_lang,
-            allow_blank: allow_blank?1:0
+            language:current_lang
         }
     }
     else {
@@ -1439,7 +1439,6 @@ async function sendResults() {
             questions: totalquestions,
             difficulty: current_difficulty,
             language: current_lang,
-            allow_blank:allow_blank?1:0
         }
     }
     try{
@@ -1579,6 +1578,7 @@ async function delete_account(){
     document.getElementById("delete_account_modal").close()
     document.getElementById("settings_modal").close()
     sync_account_ui()
+    document.getElementById("account_modal")?.close()
 }
 
 function reset_game_id_ui() {
@@ -1629,18 +1629,26 @@ async function copy_game_id() {
 }
 
 function maybe_open_account_prompt_on_game_over() {
-    // À appeler tout au début de l'affichage de #game_over_screen  
     const logged = Boolean(typeof pseudo === "string" && pseudo.trim().length > 0);
     if (logged) return;
 
     const feedback = document.getElementById("prompt_account_feedback");
     const input = document.getElementById("prompt_pseudo_input");
+    const connectFeedback=document.getElementById("connect_device_feedback")
+    const connectInput=document.getElementById("connect_device_id_input")
     if (feedback) {
         feedback.textContent = "";
         feedback.classList.add("hidden");
     }
     if (input) {
         input.value = "";
+    }
+    if (connectFeedback) {
+        connectFeedback.textContent = "";
+        connectFeedback.classList.add("hidden");
+    }
+    if (connectInput) {
+        connectInput.value = "";
     }
 
     const modal = document.getElementById("account_prompt_modal");
@@ -2109,6 +2117,21 @@ function open_account(){
         if (account_modal) account_modal.showModal();
     }
     else{
+        const connectInput = document.getElementById("connect_device_id_input");
+        const pseudoInput = document.getElementById("prompt_pseudo_input");
+        const connectFeedback = document.getElementById("connect_device_feedback");
+        const pseudoFeedback = document.getElementById("prompt_account_feedback");
+
+        if (connectInput) connectInput.value = "";
+        if (pseudoInput) pseudoInput.value = "";
+        if (connectFeedback) {
+            connectFeedback.textContent = "";
+            connectFeedback.classList.add("hidden");
+        }
+        if (pseudoFeedback) {
+            pseudoFeedback.textContent = "";
+            pseudoFeedback.classList.add("hidden");
+        }
         document.getElementById("account_prompt_modal").showModal()
     }
 }
@@ -2142,6 +2165,50 @@ function sync_account_ui(){
         row.classList.toggle("bg-primary/10", isMe);
         row.classList.toggle("font-bold", isMe);
     });
+}
+
+async function handle_connect_with_device_id(){
+    const connect_device_id_input=document.getElementById("connect_device_id_input")
+    const feedback = document.getElementById("connect_device_feedback")
+    const btn = document.getElementById("btn_connect_device_id")
+    if (!connect_device_id_input) return
+    const foreign_id=connect_device_id_input.value
+    const setFeedback=(msg,isError=true)=>{
+        if (!feedback) return
+        feedback.textContent=msg
+        feedback.classList.toggle("text-error", isError)
+        feedback.classList.toggle("text-success", !isError)
+        feedback.classList.remove("hidden")
+    }
+    if (foreign_id.length!==16){
+        setFeedback("Le code de connexion doit contenir exactement 16 caractères.")
+    }
+    if (btn) btn.disabled=true
+    try{
+        const res=await fetch("https://thegreatguess.hrlupa0.workers.dev/connect/account", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({secret_id:getId(),foreign_secret_id:foreign_id})
+        });
+        if (!res.ok){
+            console.warn("Could not connect to the account : ",res.statusText)
+            setFeedback("Le code de connexion est invalide")
+            return
+        }
+        localStorage.setItem("great_guess_logged",true)
+        await import_settings()
+        sync_account_ui()
+        update_settings_ui()
+        setFeedback("Connexion réussie",false)
+        connect_device_id_input.value=""
+        document.getElementById("account_prompt_modal")?.close();
+    }
+    catch (err){
+        setFeedback("Impossible de contacter le serveur.")
+    }
+    finally{
+        if (btn) btn.disabled=false
+    }
 }
 
 function escape_html(str) {
@@ -2241,6 +2308,7 @@ async function disconnect_account(){
     document.getElementById("btn_discord_login_account").classList.remove("hidden")
     pseudo=undefined
     sync_account_ui()
+    document.getElementById("account_modal")?.close()
 }
 
 // Imported function
@@ -2382,8 +2450,6 @@ async function init_website() {
     document.getElementById("lang_select").value = current_lang
     getId()
     handle_discord_redirect()
-    
-
     transition_high_scores()
     update_difficulty_options()
     init_theme()
@@ -2407,6 +2473,7 @@ async function init_website() {
     const timeInput = document.getElementById("time_input")
     const pseudoInput=document.getElementById("prompt_pseudo_input")
     const change_pseudo_input=document.getElementById("change_pseudo_input")
+    const connect_device_id_input=document.getElementById("connect_device_id_input")
 
     if (titleInput) {
         titleInput.addEventListener("input", (e) => update_suggestions(e.target.value))
@@ -2439,6 +2506,14 @@ async function init_website() {
             if (e.key==="Enter" && !e.isComposing) {
                 e.preventDefault();
                 handle_change_pseudo()
+            }
+        })
+    }
+    if (connect_device_id_input){
+        connect_device_id_input.addEventListener("keydown",(e)=>{
+            if (e.key==="Enter" && !e.isComposing){
+                e.preventDefault()
+                handle_connect_with_device_id()
             }
         })
     }

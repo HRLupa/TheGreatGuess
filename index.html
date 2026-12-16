@@ -371,46 +371,16 @@
                 </form>
             </dialog>
 
-            <!-- Modale proposition de création / connexion de compte en fin de partie -->
             <dialog id="account_prompt_modal" class="modal">
                 <div class="modal-box bg-base-100 max-w-md space-y-5 p-6 relative">
-                    <!-- Croix de fermeture en haut à gauche -->
                     <div class="flex items-center justify-between border-b border-base-300 pb-3">
                         <form method="dialog" class="flex items-center">
                             <button type="submit" class="btn btn-sm btn-circle btn-ghost" aria-label="Fermer">✕</button>
                         </form>
-                        <h3 class="font-bold text-lg text-center flex-1 pr-8">Créer un compte ?</h3>
+                        <h3 class="font-bold text-lg text-center flex-1 pr-8">Compte</h3>
                     </div>
 
-                    <p class="text-sm text-base-content/80 leading-relaxed">
-                        Vous n'êtes pas connecté. Souhaitez-vous créer un compte pour sauvegarder vos paramètres et vos records ?
-                    </p>
-
-                    <!-- Champ pseudo -->
-                    <div class="space-y-1.5">
-                        <label for="prompt_pseudo_input" class="block font-medium text-sm">Pseudo</label>
-                        <input
-                            id="prompt_pseudo_input"
-                            type="text"
-                            maxlength="32"
-                            placeholder="Votre pseudo (2 à 32 caractères)"
-                            class="input input-bordered input-primary w-full shadow-sm transition-all"
-                        />
-                        <p id="prompt_account_feedback" class="text-xs text-error hidden"></p>
-                    </div>
-
-                    <!-- Boutons d'action -->
-                    <div class="space-y-2.5 pt-1">
-                        <button
-                            type="button"
-                            id="btn_create_account_prompt"
-                            onclick="handle_create_account_from_prompt()"
-                            class="btn btn-accent w-full font-bold shadow-md transition-colors"
-                        >
-                            Créer un compte
-                        </button>
-
-                        <button
+                    <button
                             type="button"
                             id="btn_discord_login_prompt"
                             onclick="handle_discord_login()"
@@ -421,11 +391,64 @@
                             </svg>
                             <span>Se connecter avec Discord</span>
                         </button>
-                    </div>
+
+                    <section class="bg-base-200/50 border border-base-300/60 rounded-xl p-4 space-y-3.5">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-base-content/60">Se connecter</h4>
+                        <div class="space-y-1.5 pt-2 border-t border-base-300/60">
+                            <label for="connect_device_id_input" class="block font-medium text-sm">Code de connexion</label>
+                            <div class="flex items-center gap-2">
+                                <input
+                                    id="connect_device_id_input"
+                                    type="text"
+                                    maxlength="16"
+                                    placeholder="Code à 16 caractères"
+                                    class="input input-bordered input-sm flex-1 font-mono text-xs"
+                                />
+                                <button
+                                    type="button"
+                                    id="btn_connect_device_id"
+                                    onclick="handle_connect_with_device_id()"
+                                    class="btn btn-primary btn-sm font-bold shrink-0"
+                                >
+                                    Connexion
+                                </button>
+                            </div>
+                            <p id="connect_device_feedback" class="text-xs hidden"></p>
+                        </div>
+                    </section>
+
+                    <section class="bg-base-200/50 border border-base-300/60 rounded-xl p-4 space-y-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-base-content/60">Créer un compte</h4>
+
+                        <p class="text-xs text-base-content/75 leading-relaxed">
+                            Retrouvez vos paramètres et vos records sur d'autres appareils.
+                        </p>
+
+                        <div class="space-y-1.5">
+                            <label for="prompt_pseudo_input" class="block font-medium text-sm">Pseudo</label>
+                            <input
+                                id="prompt_pseudo_input"
+                                type="text"
+                                maxlength="32"
+                                placeholder="Pseudo (2 à 32 caractères)"
+                                class="input input-bordered input-primary input-sm w-full shadow-sm transition-all"
+                            />
+                            <p id="prompt_account_feedback" class="text-xs text-error hidden"></p>
+                        </div>
+
+                        <button
+                            type="button"
+                            id="btn_create_account_prompt"
+                            onclick="handle_create_account_from_prompt()"
+                            class="btn btn-accent btn-sm w-full font-bold shadow-md transition-colors"
+                        >
+                            Créer un compte
+                        </button>
+                    </section>
 
                     <!-- Mention de confidentialité -->
                     <p class="text-xs text-base-content/60 leading-relaxed border-t border-base-300/60 pt-3">
-                        La création d'un compte implique que des données non pseudonymisées seront envoyées sur le serveur.
+                        L'utilisation d'un compte implique que des données pseudonymisées seront envoyées sur le serveur.
                     </p>
                 </div>
 
