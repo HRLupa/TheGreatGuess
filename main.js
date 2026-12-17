@@ -976,7 +976,7 @@ function render_video_sidebar() {
     const listContainer = document.getElementById("video_list")
     const countContainer = document.getElementById("video_count")
 
-    if (!difficulties[current_difficulty].sidebar) {
+    if (!difficulties[current_difficulty].sidebar && is_game_started) {
         if (sidebarEl) sidebarEl.style.display = "none"
         return
     } else {
