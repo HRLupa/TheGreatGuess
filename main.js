@@ -26,7 +26,8 @@ let manualVideos={} // language:set
 let durations, francais_anglais, anglais_francais, manual_aliases, title_map, phrases, current_question, ids, current_lang, ytPlayer, start_segment, availableVideos, login_discord
 let pseudo=localStorage.getItem("great_guess_pseudo")
 const is_logged_in = () => localStorage.getItem("great_guess_logged") === "true"
-let is_game_id_revealed = true;
+let youtube_consent=localStorage.getItem("great_guess_youtube_consent") === "true"
+let is_game_id_revealed = true
 let searchCandidates = []
 let activeSuggestionIndex = -1
 let score = 0
@@ -38,6 +39,7 @@ let send_stats = (localStorage.getItem("great_guess_send_stats") || "true") !== 
 let current_difficulty = localStorage.getItem("great_guess_difficulty") || "normal"
 const BLANK_PIXEL = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
 let youtube_requested = false
+let youtube_api_ready=false
 let youtube_pending = null
 let totalquestions = []
 let summary_detailed = false
@@ -162,6 +164,7 @@ function format_phrase(text) {
 }
 
 function new_question(focusInput = true) {
+    stop_video()
     if (transcriptsByLang[current_lang]) {
         transcripts = transcriptsByLang[current_lang]
         phrases = get_phrases(transcripts)
@@ -654,6 +657,7 @@ function reset_game() {
 
     window.current_quote_signature = null
 
+    stop_video()
     const roundSelect = document.getElementById("round_select")
     if (roundSelect) roundSelect.disabled = false
 
@@ -1476,30 +1480,41 @@ async function send_settings(setting){
 
 function onYouTubeIframeAPIReady() {
     if (window.YT && window.YT.Player) {
-        ytPlayer = new YT.Player('ytPlayer', { events: { onReady: play_pending_video } });
+        ytPlayer = new YT.Player("ytPlayer", { events: { onReady: () => { youtube_api_ready = true; play_pending_video() } } })
     }
+}
+function ensure_youtube_api() {
+    const frame = document.getElementById("ytPlayer")
+    if (frame && !frame.getAttribute("src")) {
+        frame.src = "https://www.youtube.com/embed/?enablejsapi=1"
+    }
+    if (youtube_requested) return
+    youtube_requested = true
+
+    const script = document.createElement("script")
+    script.src = "https://www.youtube.com/iframe_api"
+    script.async = true
+    script.onerror = () => {
+        youtube_requested = false
+        youtube_api_ready = false
+        if (frame) frame.removeAttribute("src")
+        show_youtube_gate(true)
+    }
+    document.head.appendChild(script)
 }
 
 function load_youtube_player() {
-    if (youtube_requested) return;
-    youtube_requested = true;
-    if (youtube_pending) youtube_pending.autoplay = true;
+    youtube_consent = true
+    localStorage.setItem("great_guess_youtube_consent", "true")
+    if (youtube_pending) youtube_pending.autoplay = true
 
-    const frame = document.getElementById("ytPlayer");
-    if (frame) {
-        frame.src = "https://www.youtube.com/embed/?enablejsapi=1";
+    show_youtube_gate(false)
+
+    if (youtube_api_ready && ytPlayer) {
+        play_pending_video()
+    } else {
+        ensure_youtube_api()
     }
-    show_youtube_gate(false);
-
-    const script = document.createElement("script");
-    script.src = "https://www.youtube.com/iframe_api";
-    script.async = true;
-    script.onerror = () => {
-        youtube_requested = false;
-        if (frame) frame.removeAttribute("src");
-        show_youtube_gate(true);
-    };
-    document.head.appendChild(script);
 }
 function show_youtube_gate(visible) {
     const gate = document.getElementById("youtube_gate")
@@ -1515,7 +1530,7 @@ function play_pending_video() {
     try {
         if (autoplay && typeof ytPlayer.loadVideoById === "function") {
             ytPlayer.loadVideoById({ videoId: videoId, startSeconds: startSeconds })
-        } else {
+        } else{
             ytPlayer.cueVideoById({ videoId: videoId, startSeconds: startSeconds })
         }
     } catch (err) {
@@ -1524,25 +1539,50 @@ function play_pending_video() {
 }
 
 function play_video(expected_title, startTime) {
-    const videoId = ids[expected_title];
+    const videoId = ids[expected_title]
     if (!videoId) {
-        console.warn(`Video ID not found for title: "${expected_title}"`);
-        return;
-    }
-    const validStartTime = (isNaN(startTime) || startTime < 0) ? 0 : Math.floor(startTime);
-
-    const playerDiv = document.getElementById("video_player");
-    if (playerDiv) {
-        playerDiv.classList.remove("hidden");
-        playerDiv.className = "flex justify-center w-full relative opacity-100 pointer-events-auto";
-    }
-
-    youtube_pending = { videoId: videoId, startSeconds: validStartTime, autoplay: false }
-    if (!youtube_requested) {
-        show_youtube_gate(true) // en attente du clic du joueur
+        console.warn(`Video ID not found for title: "${expected_title}"`)
         return
     }
-    setTimeout(play_pending_video, 50)
+    const validStartTime = (isNaN(startTime) || startTime < 0) ? 0 : Math.floor(startTime)
+
+    const playerDiv = document.getElementById("video_player")
+    if (playerDiv) {
+        playerDiv.classList.remove("hidden")
+        playerDiv.className = "flex justify-center w-full relative opacity-100 pointer-events-auto"
+    }
+
+    youtube_pending = { videoId, startSeconds: validStartTime, autoplay: false }
+
+    if (!youtube_consent) {
+        show_youtube_gate(true)
+        return
+    }
+
+    show_youtube_gate(false)
+    if (youtube_api_ready && ytPlayer) {
+        play_pending_video()
+    } else {
+        ensure_youtube_api()
+    }
+}
+
+function stop_video() {
+    youtube_pending = null
+
+    if (ytPlayer && typeof ytPlayer.stopVideo === "function") {
+        try {
+            ytPlayer.stopVideo()
+        } catch (err) {
+            console.warn("Could not stop YT player:", err)
+        }
+    }
+
+    const frame = document.getElementById("ytPlayer")
+    if (frame) frame.classList.add("hidden")
+
+    const gate = document.getElementById("youtube_gate")
+    if (gate) gate.classList.add("hidden")
 }
 
 /* Server interaction */
