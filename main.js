@@ -1620,6 +1620,8 @@ async function delete_account(){
     });
     document.getElementById("delete_account_modal").close()
     document.getElementById("settings_modal").close()
+    pseudo=undefined
+    localStorage.setItem("great_guess_logged","false")
     sync_account_ui()
     document.getElementById("account_modal")?.close()
 }
