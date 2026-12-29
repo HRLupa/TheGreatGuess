@@ -654,7 +654,7 @@ function reset_game() {
     correct_titles_count = 0
     current_round = 1
     is_game_over = false
-    is_game_started = true
+    is_game_started = false
 
     window.current_quote_signature = null
 
