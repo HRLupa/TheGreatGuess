@@ -1430,9 +1430,10 @@ async function sendResults() {
             removedcount: disabledVideos.size, //check if there's a way to cheat this number
             correct_titles: correct_titles_count,
             amount_rounds: max_rounds,
-            questions: totalquestions,
+            questions: totalquestions,  
             difficulty: current_difficulty,
-            language:current_lang
+            language:current_lang,
+            allow_blank
         }
     }
     else {
