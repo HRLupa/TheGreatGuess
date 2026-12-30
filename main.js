@@ -645,7 +645,7 @@ function update_round_display() {
 function change_max_rounds(val) {
     max_rounds = parseInt(val, 10)
     localStorage.setItem("great_guess_max_rounds", max_rounds)
-    document.getElementById("lb_round_select").value=max_rounds
+    if (max_rounds!=0) document.getElementById("lb_round_select").value=max_rounds
     reset_game()
 }
 
@@ -705,7 +705,7 @@ function show_unlock_difficulty() {
     modal.showModal()
 }
 
-function show_game_over() {
+async function show_game_over() {
     if (is_game_over) return
     is_game_over = true
     document.getElementById("quiz_content").classList.add("hidden")
@@ -717,7 +717,7 @@ function show_game_over() {
         show_unlock_difficulty()
     }
 
-    maybe_open_account_prompt_on_game_over()
+    await maybe_open_account_prompt_on_game_over()
 
     const gameOverScreen = document.getElementById("game_over_screen")
     const finalScoreEl = document.getElementById("final_score")
@@ -1699,9 +1699,12 @@ function maybe_open_account_prompt_on_game_over() {
     }
 
     const modal = document.getElementById("account_prompt_modal");
-    if (modal && typeof modal.showModal === "function") {
-        modal.showModal();
-    }
+    if (!modal || typeof modal.showModal !== "function") return Promise.resolve();
+
+    return new Promise((resolve) => {
+        modal.addEventListener("close", resolve, { once: true });
+        if (!modal.open) modal.showModal();
+    });
 }
 
 async function handle_create_account_from_prompt() {
