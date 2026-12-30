@@ -1676,7 +1676,7 @@ async function copy_game_id() {
 }
 
 function maybe_open_account_prompt_on_game_over() {
-    const logged = Boolean(typeof pseudo === "string" && pseudo.trim().length > 0);
+    const logged = is_logged_in()
     if (logged) return;
 
     const feedback = document.getElementById("prompt_account_feedback");
@@ -1805,7 +1805,7 @@ function handle_discord_redirect() {
 }
 
 async function import_settings(){
-    let logged=is_logged_in()
+    const logged=is_logged_in()
     if (logged){
         const res=await fetch(`https://thegreatguess.hrlupa0.workers.dev/settings?secret_id=${getId()}`)
         if (!res.ok) return ;
@@ -2210,8 +2210,7 @@ function sync_account_ui(){
         if (local_data_block) local_data_block.classList.remove("hidden")
         reset_game_id_ui()
     }
-    const leaderboardrows = document.querySelectorAll("#leaderboard_body tr[data_pseudo]");
-
+    const leaderboardrows = document.querySelectorAll("#leaderboard_body tr[data-pseudo]");
     leaderboardrows.forEach((row) => {
         const isMe = logged && row.dataset.pseudo === pseudo;
         row.classList.toggle("bg-primary/10", isMe);
@@ -2290,7 +2289,7 @@ function render_leaderboard_rows(entries, my_pseudo) {
             : "";
 
         return `
-            <tr data_pseudo="${safePseudo}" class="${is_me ? "bg-primary/10 font-bold" : ""}">
+            <tr data-pseudo="${safePseudo}" class="${is_me ? "bg-primary/10 font-bold" : ""}">
                 <td>${i + 1}</td>
                 <td><span>${safePseudo}</span></td>
                 <td class="text-right font-mono">
