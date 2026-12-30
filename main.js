@@ -1278,6 +1278,7 @@ function unlock_pro_function() {
     if (score >= score_by_lengths[max_rounds]["perfect"]) {
         const wasUnlocked = is_extra_difficulty_unlocked()
         localStorage.setItem("great_guess_unlocked", "true")
+        if (wasUnlocked===false) send_settings({unlocked_perfect:true})
         return !wasUnlocked
     }
     return false
@@ -1826,6 +1827,8 @@ async function import_settings(){
         localStorage.setItem("great_guess_automatic",play_with_automatic)
         localStorage.setItem("great_guess_language",current_lang)
         localStorage.setItem("great_guess_difficulty",current_difficulty)
+        localStorage.setItem("great_guess_unlocked",settings.unlocked_perfect===1?true:false)
+        update_difficulty_options()
         if (login_discord===true) document.getElementById("btn_discord_login_account")?.classList.add("hidden")
     }
 }
