@@ -1814,6 +1814,7 @@ async function import_settings(){
         const settings=await res.json()
         pseudo=settings.pseudo
         disabledVideos=new Set(settings.removed)
+        render_video_sidebar()
         send_stats=settings.allow_stats
         play_with_automatic=settings.allow_automatic
         if (settings.language) current_lang=settings.language
@@ -1910,8 +1911,6 @@ async function first_load() {
         manualVideos["fr"]=new Set(stateData.French.manual)
         manualVideos["en"]=new Set(stateData.English.manual)
 
-        disabledVideos.clear()
-        disabledByDefault.forEach(title => disabledVideos.add(title))
         const shortcut_to_extended = { "en": "English", "fr": "French" }
         const langState = stateData[shortcut_to_extended[current_lang]] || { manual: [], automatic: [] }
         const validTitles = new Set([...langState.manual, ...langState.automatic])
@@ -2608,7 +2607,7 @@ async function init_website() {
             }
         }
     })
-    
+
 }
 
 if (document.readyState !== "loading") {
