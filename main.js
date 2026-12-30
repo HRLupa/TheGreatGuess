@@ -1142,10 +1142,9 @@ function toggle_time_help(event) {
 /* --- GESTION DE LA LANGUE --- */
 
 function change_language(newLang) {
-    disabledVideos.clear()
     current_lang = newLang
     localStorage.setItem("great_guess_language", newLang)
-    send_settings({"language":newLang,removed:[]})
+    send_settings({"language":newLang})
 
     transcripts = transcriptsByLang[current_lang] || {}
 
@@ -2578,6 +2577,7 @@ async function init_website() {
         disabledByDefault.forEach(title => {
             disabledVideos.add(title);
         });
+        send_settings({removed:[...disabledVideos]})
         refresh_active_pool();
     });
 
