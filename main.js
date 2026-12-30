@@ -1623,6 +1623,7 @@ async function delete_account(){
     document.getElementById("settings_modal").close()
     pseudo=undefined
     localStorage.setItem("great_guess_logged","false")
+    localStorage.removeItem("great_guess_pseudo")
     sync_account_ui()
     document.getElementById("account_modal")?.close()
 }
@@ -2158,7 +2159,7 @@ async function load_leaderboard(){
     }
 }
 function open_account(){
-    if (pseudo){
+    if (is_logged_in()){
         reset_game_id_ui()
         const account_modal = document.getElementById("account_modal");
         if (account_modal) account_modal.showModal();
@@ -2204,6 +2205,7 @@ function sync_account_ui(){
         if (disconnect_block) disconnect_block.classList.add("hidden")
         if (anonymous_stats_block) anonymous_stats_block.classList.add("hidden")
         if (local_data_block) local_data_block.classList.remove("hidden")
+        reset_game_id_ui()
     }
     const leaderboardrows = document.querySelectorAll("#leaderboard_body tr[data_pseudo]");
 
