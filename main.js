@@ -646,7 +646,7 @@ function change_max_rounds(val) {
     max_rounds = parseInt(val, 10)
     localStorage.setItem("great_guess_max_rounds", max_rounds)
     if (max_rounds!=0) document.getElementById("lb_round_select").value=max_rounds
-    reset_game()
+    load_leaderboard()
 }
 
 function reset_game() {
@@ -1250,6 +1250,7 @@ function change_difficulty(new_difficulty) {
         update_difficulty_badges()
         new_question()
         document.getElementById("lb_difficulty_select").value=current_difficulty
+        load_leaderboard()
     }
 }
 
