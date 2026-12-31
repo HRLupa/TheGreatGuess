@@ -1740,7 +1740,8 @@ async function handle_create_account_from_prompt() {
                 language: current_lang ?? "fr",
                 allow_blank: Boolean(document.getElementById("allow_blank")?.checked ?? false),
                 difficulty: current_difficulty ?? "normal",
-                time_preview: show_time_preview
+                time_preview: show_time_preview,
+                unlocked_perfect: localStorage.getItem("great_guess_unlocked")==="true"
             }),
         });
         if (!res.ok) {
