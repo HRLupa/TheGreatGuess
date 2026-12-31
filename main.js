@@ -1734,7 +1734,7 @@ async function handle_create_account_from_prompt() {
             body: JSON.stringify({
                 secret_id: getId(),
                 pseudo,
-                removed: Array.from(disabledVideos ?? []),
+                removed: [...disabledVideos],
                 allow_stats: Boolean(document.getElementById("send_stats_toggle")?.checked ?? true),
                 allow_automatic: Boolean(document.getElementById("play_automatic")?.checked ?? true),
                 language: current_lang ?? "fr",
@@ -1831,6 +1831,11 @@ async function import_settings(){
         localStorage.setItem("great_guess_unlocked",settings.unlocked_perfect===1?true:false)
         update_difficulty_options()
         if (login_discord===true) document.getElementById("btn_discord_login_account")?.classList.add("hidden")
+    }
+    else{
+        disabledByDefault.forEach(title => {
+            disabledVideos.add(title);
+        });
     }
 }
 
